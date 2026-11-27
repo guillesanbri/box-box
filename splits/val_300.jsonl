@@ -1,0 +1,300 @@
+{"id": "00015_0", "image": "00015.jpg", "width": 800, "height": 800, "expression": "The airplane is a little smaller than the airplane below", "category": "airplane", "box": [363, 117, 563, 298], "size": "large"}
+{"id": "00067_0", "image": "00067.jpg", "width": 800, "height": 800, "expression": "The vehicle is on the lower left of the vehicle on the top", "category": "vehicle", "box": [270, 266, 293, 301], "size": "small"}
+{"id": "00160_0", "image": "00160.jpg", "width": 800, "height": 800, "expression": "The ship in the middle", "category": "ship", "box": [97, 171, 693, 557], "size": "large"}
+{"id": "00221_2", "image": "00221.jpg", "width": 800, "height": 800, "expression": "A ship on the lower right", "category": "ship", "box": [524, 575, 598, 648], "size": "medium"}
+{"id": "00338_5", "image": "00338.jpg", "width": 800, "height": 800, "expression": "A red vehicle", "category": "vehicle", "box": [174, 19, 207, 41], "size": "small"}
+{"id": "00512_2", "image": "00512.jpg", "width": 800, "height": 800, "expression": "The overpass is on the lower left of the longest vehicle", "category": "overpass", "box": [175, 416, 527, 519], "size": "large"}
+{"id": "00534_0", "image": "00534.jpg", "width": 800, "height": 800, "expression": "The dam in the middle", "category": "dam", "box": [294, 236, 484, 628], "size": "large"}
+{"id": "00538_2", "image": "00538.jpg", "width": 800, "height": 800, "expression": "A vehicle in the middle", "category": "vehicle", "box": [464, 517, 476, 533], "size": "small"}
+{"id": "00593_0", "image": "00593.jpg", "width": 800, "height": 800, "expression": "The green and gray large basketball court", "category": "basketballcourt", "box": [418, 383, 572, 602], "size": "large"}
+{"id": "00617_5", "image": "00617.jpg", "width": 800, "height": 800, "expression": "A vehicle on the right", "category": "vehicle", "box": [641, 481, 671, 492], "size": "small"}
+{"id": "00771_0", "image": "00771.jpg", "width": 800, "height": 800, "expression": "The large storage tank", "category": "storagetank", "box": [366, 413, 533, 572], "size": "large"}
+{"id": "00831_0", "image": "00831.jpg", "width": 800, "height": 800, "expression": "A large basketball court", "category": "basketballcourt", "box": [358, 258, 556, 558], "size": "large"}
+{"id": "01027_3", "image": "01027.jpg", "width": 800, "height": 800, "expression": "A vehicle on the lower right", "category": "vehicle", "box": [562, 716, 608, 735], "size": "small"}
+{"id": "01325_0", "image": "01325.jpg", "width": 800, "height": 800, "expression": "The small baseball field", "category": "baseballfield", "box": [34, 106, 189, 276], "size": "large"}
+{"id": "01327_2", "image": "01327.jpg", "width": 800, "height": 800, "expression": "The vehicle is a little smaller than the vehicle on the left", "category": "vehicle", "box": [546, 318, 614, 404], "size": "medium"}
+{"id": "01369_4", "image": "01369.jpg", "width": 800, "height": 800, "expression": "The expressway service area on the right", "category": "Expressway-Service-area", "box": [330, 220, 772, 691], "size": "large"}
+{"id": "01393_3", "image": "01393.jpg", "width": 800, "height": 800, "expression": "The vehicle at the bottom", "category": "vehicle", "box": [483, 672, 518, 711], "size": "medium"}
+{"id": "01533_0", "image": "01533.jpg", "width": 800, "height": 800, "expression": "A gray slender train station in the middle", "category": "trainstation", "box": [297, 89, 385, 661], "size": "large"}
+{"id": "01615_1", "image": "01615.jpg", "width": 800, "height": 800, "expression": "A ship on the left", "category": "ship", "box": [46, 422, 169, 490], "size": "medium"}
+{"id": "01733_1", "image": "01733.jpg", "width": 800, "height": 800, "expression": "The vehicle at the bottom", "category": "vehicle", "box": [535, 568, 551, 614], "size": "small"}
+{"id": "01927_0", "image": "01927.jpg", "width": 800, "height": 800, "expression": "A vehicle at the bottom", "category": "vehicle", "box": [490, 739, 504, 775], "size": "small"}
+{"id": "02000_2", "image": "02000.jpg", "width": 800, "height": 800, "expression": "A ground track field on the top", "category": "groundtrackfield", "box": [532, 86, 549, 113], "size": "small"}
+{"id": "02086_2", "image": "02086.jpg", "width": 800, "height": 800, "expression": "A vehicle on the left", "category": "vehicle", "box": [144, 353, 172, 388], "size": "small"}
+{"id": "02137_0", "image": "02137.jpg", "width": 800, "height": 800, "expression": "The stadium has the ground track field in the middle", "category": "stadium", "box": [139, 42, 731, 646], "size": "large"}
+{"id": "02158_2", "image": "02158.jpg", "width": 800, "height": 800, "expression": "A vehicle is on the upper left of the airplane on the right", "category": "vehicle", "box": [202, 268, 213, 290], "size": "small"}
+{"id": "02226_0", "image": "02226.jpg", "width": 800, "height": 800, "expression": "A large gray airport", "category": "airport", "box": [139, 213, 593, 600], "size": "large"}
+{"id": "02345_2", "image": "02345.jpg", "width": 800, "height": 800, "expression": "The airplane is on the right of the airplane on the top", "category": "airplane", "box": [584, 97, 726, 253], "size": "large"}
+{"id": "02430_0", "image": "02430.jpg", "width": 800, "height": 800, "expression": "The small gray and black train station in the middle", "category": "trainstation", "box": [344, 341, 394, 509], "size": "medium"}
+{"id": "02615_0", "image": "02615.jpg", "width": 800, "height": 800, "expression": "A tiny vehicle in the middle", "category": "vehicle", "box": [379, 260, 396, 280], "size": "small"}
+{"id": "02664_0", "image": "02664.jpg", "width": 800, "height": 800, "expression": "The gray and black vehicle at the bottom", "category": "vehicle", "box": [384, 705, 496, 730], "size": "medium"}
+{"id": "02680_0", "image": "02680.jpg", "width": 800, "height": 800, "expression": "A airplane is above the airplane in the middle", "category": "airplane", "box": [257, 139, 342, 236], "size": "medium"}
+{"id": "02825_0", "image": "02825.jpg", "width": 800, "height": 800, "expression": "The airplane on the top", "category": "airplane", "box": [351, 147, 436, 267], "size": "large"}
+{"id": "02887_0", "image": "02887.jpg", "width": 800, "height": 800, "expression": "The oval large ground track field", "category": "groundtrackfield", "box": [63, 74, 378, 777], "size": "large"}
+{"id": "02975_0", "image": "02975.jpg", "width": 800, "height": 800, "expression": "The airport on the lower right", "category": "airport", "box": [500, 497, 722, 713], "size": "large"}
+{"id": "03162_1", "image": "03162.jpg", "width": 800, "height": 800, "expression": "A windmill on the upper right", "category": "windmill", "box": [566, 144, 647, 207], "size": "medium"}
+{"id": "03183_0", "image": "03183.jpg", "width": 800, "height": 800, "expression": "A small golf field", "category": "golffield", "box": [238, 361, 324, 680], "size": "large"}
+{"id": "03262_0", "image": "03262.jpg", "width": 800, "height": 800, "expression": "A large slender gray train station", "category": "trainstation", "box": [396, 336, 793, 476], "size": "large"}
+{"id": "03394_4", "image": "03394.jpg", "width": 800, "height": 800, "expression": "The vehicle on the top", "category": "vehicle", "box": [341, 121, 356, 183], "size": "small"}
+{"id": "03405_0", "image": "03405.jpg", "width": 800, "height": 800, "expression": "A vehicle on the right", "category": "vehicle", "box": [699, 354, 724, 404], "size": "medium"}
+{"id": "03642_0", "image": "03642.jpg", "width": 800, "height": 800, "expression": "A dam is on the lower left of the gray tiny bridge", "category": "dam", "box": [209, 325, 574, 631], "size": "large"}
+{"id": "03756_0", "image": "03756.jpg", "width": 800, "height": 800, "expression": "The large bridge in the middle", "category": "bridge", "box": [311, 260, 637, 560], "size": "large"}
+{"id": "03994_3", "image": "03994.jpg", "width": 800, "height": 800, "expression": "A vehicle is similar in size to the vehicle on the right", "category": "vehicle", "box": [659, 70, 680, 104], "size": "small"}
+{"id": "04013_2", "image": "04013.jpg", "width": 800, "height": 800, "expression": "A expressway service area on the top", "category": "Expressway-Service-area", "box": [170, 62, 735, 428], "size": "large"}
+{"id": "04070_4", "image": "04070.jpg", "width": 800, "height": 800, "expression": "The vehicle on the top", "category": "vehicle", "box": [413, 164, 455, 200], "size": "medium"}
+{"id": "04107_0", "image": "04107.jpg", "width": 800, "height": 800, "expression": "A stadium has the red ground track field", "category": "stadium", "box": [147, 88, 643, 757], "size": "large"}
+{"id": "04156_0", "image": "04156.jpg", "width": 800, "height": 800, "expression": "A gray tiny expressway toll station", "category": "Expressway-toll-station", "box": [307, 472, 353, 543], "size": "medium"}
+{"id": "04272_2", "image": "04272.jpg", "width": 800, "height": 800, "expression": "The baseball field is on the upper left of the oval ground track field", "category": "baseballfield", "box": [90, 230, 122, 250], "size": "small"}
+{"id": "04291_1", "image": "04291.jpg", "width": 800, "height": 800, "expression": "A baseball field on the top", "category": "baseballfield", "box": [380, 176, 497, 296], "size": "large"}
+{"id": "04333_0", "image": "04333.jpg", "width": 800, "height": 800, "expression": "A small vehicle", "category": "vehicle", "box": [396, 83, 437, 158], "size": "medium"}
+{"id": "04342_1", "image": "04342.jpg", "width": 800, "height": 800, "expression": "The vehicle is on the upper left of the vehicle at the bottom", "category": "vehicle", "box": [291, 439, 312, 489], "size": "medium"}
+{"id": "04760_0", "image": "04760.jpg", "width": 800, "height": 800, "expression": "The train station in the middle", "category": "trainstation", "box": [366, 189, 415, 528], "size": "large"}
+{"id": "04765_2", "image": "04765.jpg", "width": 800, "height": 800, "expression": "A red vehicle", "category": "vehicle", "box": [689, 68, 703, 86], "size": "small"}
+{"id": "04768_1", "image": "04768.jpg", "width": 800, "height": 800, "expression": "The small purple and gray basketball court on the upper left", "category": "basketballcourt", "box": [58, 154, 129, 279], "size": "medium"}
+{"id": "04899_4", "image": "04899.jpg", "width": 800, "height": 800, "expression": "A vehicle is on the left of the red vehicle", "category": "vehicle", "box": [303, 59, 328, 113], "size": "medium"}
+{"id": "04979_0", "image": "04979.jpg", "width": 800, "height": 800, "expression": "A small storage tank", "category": "storagetank", "box": [373, 92, 468, 178], "size": "medium"}
+{"id": "05039_0", "image": "05039.jpg", "width": 800, "height": 800, "expression": "A gray bridge", "category": "bridge", "box": [99, 229, 686, 587], "size": "large"}
+{"id": "05165_0", "image": "05165.jpg", "width": 800, "height": 800, "expression": "The large train station", "category": "trainstation", "box": [371, 145, 666, 303], "size": "large"}
+{"id": "05185_1", "image": "05185.jpg", "width": 800, "height": 800, "expression": "The tiny gray vehicle", "category": "vehicle", "box": [317, 670, 341, 693], "size": "small"}
+{"id": "05254_0", "image": "05254.jpg", "width": 800, "height": 800, "expression": "The huge airport in the middle", "category": "airport", "box": [27, 189, 733, 608], "size": "large"}
+{"id": "05314_1", "image": "05314.jpg", "width": 800, "height": 800, "expression": "The windmill on the lower right", "category": "windmill", "box": [520, 608, 613, 642], "size": "medium"}
+{"id": "05332_1", "image": "05332.jpg", "width": 800, "height": 800, "expression": "A vehicle in the middle", "category": "vehicle", "box": [477, 503, 558, 594], "size": "medium"}
+{"id": "05381_4", "image": "05381.jpg", "width": 800, "height": 800, "expression": "A tiny green harbor", "category": "harbor", "box": [563, 577, 591, 674], "size": "medium"}
+{"id": "05473_2", "image": "05473.jpg", "width": 800, "height": 800, "expression": "A vehicle at the bottom", "category": "vehicle", "box": [475, 661, 490, 703], "size": "small"}
+{"id": "05698_1", "image": "05698.jpg", "width": 800, "height": 800, "expression": "The vehicle on the lower right", "category": "vehicle", "box": [683, 583, 717, 608], "size": "small"}
+{"id": "05699_0", "image": "05699.jpg", "width": 800, "height": 800, "expression": "A harbor is on the upper right of the ship at the bottom", "category": "harbor", "box": [276, 169, 501, 672], "size": "large"}
+{"id": "05738_3", "image": "05738.jpg", "width": 800, "height": 800, "expression": "The vehicle on the lower right", "category": "vehicle", "box": [767, 554, 800, 593], "size": "medium"}
+{"id": "05802_0", "image": "05802.jpg", "width": 800, "height": 800, "expression": "The blue expressway toll station", "category": "Expressway-toll-station", "box": [475, 458, 625, 552], "size": "large"}
+{"id": "05983_0", "image": "05983.jpg", "width": 800, "height": 800, "expression": "The windmill on the lower left", "category": "windmill", "box": [52, 563, 170, 647], "size": "large"}
+{"id": "06009_3", "image": "06009.jpg", "width": 800, "height": 800, "expression": "A overpass is on the left of the expressway toll station on the upper left", "category": "overpass", "box": [16, 167, 81, 183], "size": "medium"}
+{"id": "06061_0", "image": "06061.jpg", "width": 800, "height": 800, "expression": "A oval red ground track field", "category": "groundtrackfield", "box": [82, 602, 149, 704], "size": "medium"}
+{"id": "06079_0", "image": "06079.jpg", "width": 800, "height": 800, "expression": "The huge ship", "category": "ship", "box": [37, 178, 765, 511], "size": "large"}
+{"id": "06120_0", "image": "06120.jpg", "width": 800, "height": 800, "expression": "A tennis court at the bottom", "category": "tenniscourt", "box": [363, 505, 556, 668], "size": "large"}
+{"id": "06169_3", "image": "06169.jpg", "width": 800, "height": 800, "expression": "A vehicle is on the lower right of the expressway toll station in the middle", "category": "vehicle", "box": [433, 566, 450, 591], "size": "small"}
+{"id": "06228_3", "image": "06228.jpg", "width": 800, "height": 800, "expression": "A vehicle is on the upper left of the airplane at the bottom", "category": "vehicle", "box": [62, 207, 88, 266], "size": "medium"}
+{"id": "06438_0", "image": "06438.jpg", "width": 800, "height": 800, "expression": "The vehicle on the lower left", "category": "vehicle", "box": [210, 580, 222, 611], "size": "small"}
+{"id": "06448_0", "image": "06448.jpg", "width": 800, "height": 800, "expression": "The green oval ground track field", "category": "groundtrackfield", "box": [284, 226, 684, 691], "size": "large"}
+{"id": "06462_2", "image": "06462.jpg", "width": 800, "height": 800, "expression": "The bridge on the right", "category": "bridge", "box": [669, 316, 701, 360], "size": "medium"}
+{"id": "06513_0", "image": "06513.jpg", "width": 800, "height": 800, "expression": "A expressway toll station is on the lower left of the gray tiny bridge", "category": "Expressway-toll-station", "box": [35, 634, 52, 655], "size": "small"}
+{"id": "06520_1", "image": "06520.jpg", "width": 800, "height": 800, "expression": "A tiny bridge on the lower right", "category": "bridge", "box": [699, 610, 717, 634], "size": "small"}
+{"id": "06791_1", "image": "06791.jpg", "width": 800, "height": 800, "expression": "The windmill at the bottom", "category": "windmill", "box": [372, 674, 435, 757], "size": "medium"}
+{"id": "06840_1", "image": "06840.jpg", "width": 800, "height": 800, "expression": "A vehicle is on the left of the slender train station", "category": "vehicle", "box": [31, 175, 44, 198], "size": "small"}
+{"id": "06851_0", "image": "06851.jpg", "width": 800, "height": 800, "expression": "The expressway toll station is on the lower left of the gray tiny overpass", "category": "Expressway-toll-station", "box": [570, 126, 582, 138], "size": "small"}
+{"id": "06877_1", "image": "06877.jpg", "width": 800, "height": 800, "expression": "The baseball field on the upper right", "category": "baseballfield", "box": [577, 4, 703, 136], "size": "large"}
+{"id": "07110_0", "image": "07110.jpg", "width": 800, "height": 800, "expression": "The stadium has the green and red ground track field", "category": "stadium", "box": [208, 161, 650, 618], "size": "large"}
+{"id": "07182_0", "image": "07182.jpg", "width": 800, "height": 800, "expression": "A tiny expressway toll station on the upper left", "category": "Expressway-toll-station", "box": [119, 152, 138, 173], "size": "small"}
+{"id": "07211_2", "image": "07211.jpg", "width": 800, "height": 800, "expression": "A vehicle on the left", "category": "vehicle", "box": [230, 408, 259, 488], "size": "medium"}
+{"id": "07362_2", "image": "07362.jpg", "width": 800, "height": 800, "expression": "The basketball court is below the basketball court on the upper right", "category": "basketballcourt", "box": [504, 243, 548, 302], "size": "medium"}
+{"id": "07378_3", "image": "07378.jpg", "width": 800, "height": 800, "expression": "The vehicle on the upper right", "category": "vehicle", "box": [738, 96, 758, 143], "size": "small"}
+{"id": "07404_0", "image": "07404.jpg", "width": 800, "height": 800, "expression": "A dam is on the lower left of the tiny cyan and gray bridge", "category": "dam", "box": [148, 308, 632, 670], "size": "large"}
+{"id": "07462_3", "image": "07462.jpg", "width": 800, "height": 800, "expression": "A red vehicle", "category": "vehicle", "box": [500, 162, 543, 182], "size": "small"}
+{"id": "07487_0", "image": "07487.jpg", "width": 800, "height": 800, "expression": "The large storage tank", "category": "storagetank", "box": [480, 259, 706, 466], "size": "large"}
+{"id": "07897_0", "image": "07897.jpg", "width": 800, "height": 800, "expression": "A tiny bridge", "category": "bridge", "box": [394, 459, 470, 534], "size": "medium"}
+{"id": "07947_3", "image": "07947.jpg", "width": 800, "height": 800, "expression": "The bridge in the middle", "category": "bridge", "box": [306, 291, 444, 528], "size": "large"}
+{"id": "08081_0", "image": "08081.jpg", "width": 800, "height": 800, "expression": "A tiny expressway toll station on the upper left", "category": "Expressway-toll-station", "box": [30, 109, 52, 147], "size": "small"}
+{"id": "08308_2", "image": "08308.jpg", "width": 800, "height": 800, "expression": "The vehicle on the top", "category": "vehicle", "box": [300, 106, 316, 136], "size": "small"}
+{"id": "08322_0", "image": "08322.jpg", "width": 800, "height": 800, "expression": "The windmill on the left", "category": "windmill", "box": [177, 221, 265, 289], "size": "medium"}
+{"id": "08392_0", "image": "08392.jpg", "width": 800, "height": 800, "expression": "A storage tank is on the left of the storage tank on the top", "category": "storagetank", "box": [57, 194, 184, 313], "size": "large"}
+{"id": "08641_0", "image": "08641.jpg", "width": 800, "height": 800, "expression": "The large ship", "category": "ship", "box": [86, 71, 785, 247], "size": "large"}
+{"id": "08692_0", "image": "08692.jpg", "width": 800, "height": 800, "expression": "A baseball field in the middle", "category": "baseballfield", "box": [349, 186, 573, 421], "size": "large"}
+{"id": "08741_0", "image": "08741.jpg", "width": 800, "height": 800, "expression": "The windmill on the top", "category": "windmill", "box": [399, 149, 438, 230], "size": "medium"}
+{"id": "08822_1", "image": "08822.jpg", "width": 800, "height": 800, "expression": "The windmill in the middle", "category": "windmill", "box": [503, 341, 537, 361], "size": "small"}
+{"id": "08896_2", "image": "08896.jpg", "width": 800, "height": 800, "expression": "A baseball field at the bottom", "category": "baseballfield", "box": [224, 470, 383, 634], "size": "large"}
+{"id": "08952_1", "image": "08952.jpg", "width": 800, "height": 800, "expression": "A windmill is above the windmill on the left", "category": "windmill", "box": [164, 229, 193, 264], "size": "small"}
+{"id": "09056_0", "image": "09056.jpg", "width": 800, "height": 800, "expression": "A gray overpass", "category": "overpass", "box": [337, 164, 619, 440], "size": "large"}
+{"id": "09114_0", "image": "09114.jpg", "width": 800, "height": 800, "expression": "A large airplane", "category": "airplane", "box": [409, 381, 574, 534], "size": "large"}
+{"id": "09296_0", "image": "09296.jpg", "width": 800, "height": 800, "expression": "The gray rectangular basketball court", "category": "basketballcourt", "box": [235, 151, 518, 344], "size": "large"}
+{"id": "09329_0", "image": "09329.jpg", "width": 800, "height": 800, "expression": "A large golf field", "category": "golffield", "box": [153, 16, 728, 375], "size": "large"}
+{"id": "09393_1", "image": "09393.jpg", "width": 800, "height": 800, "expression": "A vehicle is a little bigger than the vehicle on the top", "category": "vehicle", "box": [311, 516, 346, 573], "size": "medium"}
+{"id": "09435_0", "image": "09435.jpg", "width": 800, "height": 800, "expression": "A vehicle on the lower left", "category": "vehicle", "box": [94, 701, 122, 724], "size": "small"}
+{"id": "09444_2", "image": "09444.jpg", "width": 800, "height": 800, "expression": "A baseball field on the top", "category": "baseballfield", "box": [281, 13, 382, 117], "size": "large"}
+{"id": "09445_3", "image": "09445.jpg", "width": 800, "height": 800, "expression": "The basketball court is on the lower left of the black vehicle", "category": "basketballcourt", "box": [208, 552, 560, 753], "size": "large"}
+{"id": "09480_0", "image": "09480.jpg", "width": 800, "height": 800, "expression": "The long gray and black ship on the left", "category": "ship", "box": [116, 83, 210, 647], "size": "large"}
+{"id": "09501_1", "image": "09501.jpg", "width": 800, "height": 800, "expression": "A vehicle on the upper left", "category": "vehicle", "box": [43, 231, 88, 265], "size": "medium"}
+{"id": "09610_1", "image": "09610.jpg", "width": 800, "height": 800, "expression": "The basketball court is on the left of the tiny blue ground track field on the top", "category": "basketballcourt", "box": [308, 130, 330, 160], "size": "small"}
+{"id": "09902_0", "image": "09902.jpg", "width": 800, "height": 800, "expression": "The basketball court is on the lower left of the gray and black tiny vehicle", "category": "basketballcourt", "box": [333, 233, 602, 499], "size": "large"}
+{"id": "09909_2", "image": "09909.jpg", "width": 800, "height": 800, "expression": "The vehicle is similar in size to the red vehicle", "category": "vehicle", "box": [16, 565, 43, 577], "size": "small"}
+{"id": "09940_2", "image": "09940.jpg", "width": 800, "height": 800, "expression": "A vehicle is on the lower right of the baseball field on the left", "category": "vehicle", "box": [237, 776, 266, 788], "size": "small"}
+{"id": "10057_1", "image": "10057.jpg", "width": 800, "height": 800, "expression": "The tiny bridge on the upper right", "category": "bridge", "box": [698, 144, 711, 162], "size": "small"}
+{"id": "10149_1", "image": "10149.jpg", "width": 800, "height": 800, "expression": "The expressway service area at the bottom", "category": "Expressway-Service-area", "box": [132, 473, 771, 727], "size": "large"}
+{"id": "10157_0", "image": "10157.jpg", "width": 800, "height": 800, "expression": "The bridge in the middle", "category": "bridge", "box": [278, 239, 362, 562], "size": "large"}
+{"id": "10168_1", "image": "10168.jpg", "width": 800, "height": 800, "expression": "A large vehicle", "category": "vehicle", "box": [312, 336, 391, 444], "size": "medium"}
+{"id": "10246_0", "image": "10246.jpg", "width": 800, "height": 800, "expression": "The large bridge", "category": "bridge", "box": [211, 188, 492, 405], "size": "large"}
+{"id": "10254_1", "image": "10254.jpg", "width": 800, "height": 800, "expression": "The expressway service area on the left", "category": "Expressway-Service-area", "box": [145, 94, 292, 738], "size": "large"}
+{"id": "10374_2", "image": "10374.jpg", "width": 800, "height": 800, "expression": "The vehicle on the upper left", "category": "vehicle", "box": [25, 53, 64, 99], "size": "medium"}
+{"id": "10531_2", "image": "10531.jpg", "width": 800, "height": 800, "expression": "A vehicle at the bottom", "category": "vehicle", "box": [344, 767, 358, 800], "size": "small"}
+{"id": "10610_1", "image": "10610.jpg", "width": 800, "height": 800, "expression": "A green and red ground track field at the bottom", "category": "groundtrackfield", "box": [199, 499, 614, 721], "size": "large"}
+{"id": "10676_1", "image": "10676.jpg", "width": 800, "height": 800, "expression": "A bridge is on the right of the train station in the middle", "category": "bridge", "box": [749, 386, 782, 398], "size": "small"}
+{"id": "10827_0", "image": "10827.jpg", "width": 800, "height": 800, "expression": "A gray and black slender train station in the middle", "category": "trainstation", "box": [366, 277, 422, 592], "size": "large"}
+{"id": "10919_1", "image": "10919.jpg", "width": 800, "height": 800, "expression": "The baseball field on the upper right", "category": "baseballfield", "box": [647, 89, 741, 188], "size": "large"}
+{"id": "10971_0", "image": "10971.jpg", "width": 800, "height": 800, "expression": "The large windmill in the middle", "category": "windmill", "box": [379, 368, 538, 448], "size": "large"}
+{"id": "11078_0", "image": "11078.jpg", "width": 800, "height": 800, "expression": "The gray small airplane", "category": "airplane", "box": [391, 292, 466, 400], "size": "medium"}
+{"id": "11090_0", "image": "11090.jpg", "width": 800, "height": 800, "expression": "The large stadium in the middle", "category": "stadium", "box": [314, 188, 641, 524], "size": "large"}
+{"id": "11094_4", "image": "11094.jpg", "width": 800, "height": 800, "expression": "The tiny basketball court", "category": "basketballcourt", "box": [271, 765, 330, 800], "size": "medium"}
+{"id": "11362_0", "image": "11362.jpg", "width": 800, "height": 800, "expression": "The red vehicle", "category": "vehicle", "box": [597, 55, 649, 73], "size": "small"}
+{"id": "11409_1", "image": "11409.jpg", "width": 800, "height": 800, "expression": "The small ship", "category": "ship", "box": [341, 515, 433, 664], "size": "large"}
+{"id": "11563_1", "image": "11563.jpg", "width": 800, "height": 800, "expression": "A bridge is on the lower left of the golf field in the middle", "category": "bridge", "box": [90, 738, 134, 780], "size": "medium"}
+{"id": "11579_1", "image": "11579.jpg", "width": 800, "height": 800, "expression": "The ground track field is on the left of the huge airport", "category": "groundtrackfield", "box": [51, 277, 79, 312], "size": "small"}
+{"id": "11738_3", "image": "11738.jpg", "width": 800, "height": 800, "expression": "The vehicle on the lower left", "category": "vehicle", "box": [150, 731, 168, 750], "size": "small"}
+{"id": "11889_1", "image": "11889.jpg", "width": 800, "height": 800, "expression": "The vehicle is much smaller than the vehicle on the lower left", "category": "vehicle", "box": [722, 483, 767, 528], "size": "medium"}
+{"id": "11945_0", "image": "11945.jpg", "width": 800, "height": 800, "expression": "The baseball field is a little smaller than the baseball field on the right", "category": "baseballfield", "box": [195, 375, 231, 406], "size": "medium"}
+{"id": "11962_0", "image": "11962.jpg", "width": 800, "height": 800, "expression": "A orange and red tiny oval ground track field", "category": "groundtrackfield", "box": [671, 656, 738, 718], "size": "medium"}
+{"id": "12002_0", "image": "12002.jpg", "width": 800, "height": 800, "expression": "A tiny expressway toll station on the lower right", "category": "Expressway-toll-station", "box": [605, 655, 646, 684], "size": "medium"}
+{"id": "12024_4", "image": "12024.jpg", "width": 800, "height": 800, "expression": "A vehicle on the upper left", "category": "vehicle", "box": [28, 156, 67, 233], "size": "medium"}
+{"id": "12053_0", "image": "12053.jpg", "width": 800, "height": 800, "expression": "The gray vehicle", "category": "vehicle", "box": [218, 293, 246, 304], "size": "small"}
+{"id": "12082_2", "image": "12082.jpg", "width": 800, "height": 800, "expression": "The tennis court is on the right of the large green ground track field on the left", "category": "tenniscourt", "box": [589, 154, 666, 235], "size": "medium"}
+{"id": "12160_3", "image": "12160.jpg", "width": 800, "height": 800, "expression": "The ground track field on the right", "category": "groundtrackfield", "box": [671, 453, 695, 487], "size": "small"}
+{"id": "12181_1", "image": "12181.jpg", "width": 800, "height": 800, "expression": "A bridge is above the large dam", "category": "bridge", "box": [353, 109, 389, 127], "size": "small"}
+{"id": "12303_0", "image": "12303.jpg", "width": 800, "height": 800, "expression": "A green oval huge ground track field", "category": "groundtrackfield", "box": [80, 153, 658, 642], "size": "large"}
+{"id": "12307_1", "image": "12307.jpg", "width": 800, "height": 800, "expression": "A storage tank is on the right of the large storage tank", "category": "storagetank", "box": [546, 321, 674, 434], "size": "large"}
+{"id": "12438_1", "image": "12438.jpg", "width": 800, "height": 800, "expression": "A bridge is on the upper right of the large airport", "category": "bridge", "box": [420, 40, 464, 51], "size": "small"}
+{"id": "12450_0", "image": "12450.jpg", "width": 800, "height": 800, "expression": "The vehicle is on the lower right of the large bridge", "category": "vehicle", "box": [550, 690, 571, 720], "size": "small"}
+{"id": "12457_1", "image": "12457.jpg", "width": 800, "height": 800, "expression": "The dam is on the right of the green and orange golf field in the middle", "category": "dam", "box": [712, 501, 763, 514], "size": "small"}
+{"id": "12475_2", "image": "12475.jpg", "width": 800, "height": 800, "expression": "The vehicle in the middle", "category": "vehicle", "box": [486, 416, 548, 427], "size": "small"}
+{"id": "12492_1", "image": "12492.jpg", "width": 800, "height": 800, "expression": "A vehicle at the bottom", "category": "vehicle", "box": [514, 580, 529, 595], "size": "small"}
+{"id": "12583_0", "image": "12583.jpg", "width": 800, "height": 800, "expression": "The bridge is on the upper left of the bridge on the right", "category": "bridge", "box": [77, 273, 263, 305], "size": "medium"}
+{"id": "12686_0", "image": "12686.jpg", "width": 800, "height": 800, "expression": "A rounded white and gray tiny storage tank", "category": "storagetank", "box": [407, 567, 426, 584], "size": "small"}
+{"id": "12695_1", "image": "12695.jpg", "width": 800, "height": 800, "expression": "The ground track field on the right", "category": "groundtrackfield", "box": [686, 255, 779, 307], "size": "medium"}
+{"id": "12757_0", "image": "12757.jpg", "width": 800, "height": 800, "expression": "The expressway service area is on the lower left of the gray expressway toll station on the lower right", "category": "Expressway-Service-area", "box": [645, 675, 685, 743], "size": "medium"}
+{"id": "12814_0", "image": "12814.jpg", "width": 800, "height": 800, "expression": "A vehicle on the right", "category": "vehicle", "box": [592, 320, 649, 378], "size": "medium"}
+{"id": "12816_2", "image": "12816.jpg", "width": 800, "height": 800, "expression": "A orange and red ground track field", "category": "groundtrackfield", "box": [203, 260, 216, 283], "size": "small"}
+{"id": "12840_2", "image": "12840.jpg", "width": 800, "height": 800, "expression": "A tennis court is on the right of the tennis court on the top", "category": "tenniscourt", "box": [551, 131, 580, 161], "size": "small"}
+{"id": "12877_1", "image": "12877.jpg", "width": 800, "height": 800, "expression": "The tiny vehicle on the lower left", "category": "vehicle", "box": [97, 730, 123, 748], "size": "small"}
+{"id": "13058_7", "image": "13058.jpg", "width": 800, "height": 800, "expression": "The gray vehicle", "category": "vehicle", "box": [185, 775, 207, 800], "size": "small"}
+{"id": "13236_0", "image": "13236.jpg", "width": 800, "height": 800, "expression": "The tiny frustum of a cone chimney on the top", "category": "chimney", "box": [498, 217, 574, 239], "size": "medium"}
+{"id": "13364_0", "image": "13364.jpg", "width": 800, "height": 800, "expression": "The vehicle is on the left of the vehicle on the top", "category": "vehicle", "box": [123, 228, 152, 295], "size": "medium"}
+{"id": "13420_0", "image": "13420.jpg", "width": 800, "height": 800, "expression": "A gray and black vehicle", "category": "vehicle", "box": [617, 144, 651, 157], "size": "small"}
+{"id": "13469_1", "image": "13469.jpg", "width": 800, "height": 800, "expression": "The cyan ground track field", "category": "groundtrackfield", "box": [194, 471, 228, 524], "size": "medium"}
+{"id": "13479_0", "image": "13479.jpg", "width": 800, "height": 800, "expression": "A large ship in the middle", "category": "ship", "box": [256, 141, 590, 591], "size": "large"}
+{"id": "13527_0", "image": "13527.jpg", "width": 800, "height": 800, "expression": "A huge frustum of a cone chimney in the middle", "category": "chimney", "box": [131, 159, 761, 649], "size": "large"}
+{"id": "13571_4", "image": "13571.jpg", "width": 800, "height": 800, "expression": "A bridge is on the lower right of the baseball field in the middle", "category": "bridge", "box": [602, 412, 631, 433], "size": "small"}
+{"id": "13646_1", "image": "13646.jpg", "width": 800, "height": 800, "expression": "The windmill is a little bigger than the windmill at the bottom", "category": "windmill", "box": [529, 399, 553, 447], "size": "medium"}
+{"id": "13701_1", "image": "13701.jpg", "width": 800, "height": 800, "expression": "The windmill on the top", "category": "windmill", "box": [279, 99, 357, 139], "size": "medium"}
+{"id": "13734_0", "image": "13734.jpg", "width": 800, "height": 800, "expression": "The slender small train station", "category": "trainstation", "box": [221, 161, 344, 214], "size": "medium"}
+{"id": "13767_2", "image": "13767.jpg", "width": 800, "height": 800, "expression": "A expressway service area is similar in size to the tiny ground track field on the lower left", "category": "Expressway-Service-area", "box": [655, 126, 749, 201], "size": "medium"}
+{"id": "13807_0", "image": "13807.jpg", "width": 800, "height": 800, "expression": "The baseball field on the upper right", "category": "baseballfield", "box": [548, 41, 750, 247], "size": "large"}
+{"id": "13845_2", "image": "13845.jpg", "width": 800, "height": 800, "expression": "The airplane on the upper right", "category": "airplane", "box": [665, 156, 746, 256], "size": "medium"}
+{"id": "13900_0", "image": "13900.jpg", "width": 800, "height": 800, "expression": "The vehicle in the middle", "category": "vehicle", "box": [241, 256, 305, 322], "size": "medium"}
+{"id": "13973_4", "image": "13973.jpg", "width": 800, "height": 800, "expression": "A vehicle is on the right of the vehicle on the left", "category": "vehicle", "box": [495, 349, 516, 394], "size": "small"}
+{"id": "13994_0", "image": "13994.jpg", "width": 800, "height": 800, "expression": "The long train station", "category": "trainstation", "box": [403, 157, 559, 641], "size": "large"}
+{"id": "14321_0", "image": "14321.jpg", "width": 800, "height": 800, "expression": "A expressway toll station on the top", "category": "Expressway-toll-station", "box": [440, 149, 476, 181], "size": "medium"}
+{"id": "14407_1", "image": "14407.jpg", "width": 800, "height": 800, "expression": "The small baseball field", "category": "baseballfield", "box": [523, 256, 664, 398], "size": "large"}
+{"id": "14554_3", "image": "14554.jpg", "width": 800, "height": 800, "expression": "The basketball court in the middle", "category": "basketballcourt", "box": [198, 315, 312, 413], "size": "large"}
+{"id": "14594_3", "image": "14594.jpg", "width": 800, "height": 800, "expression": "A overpass is on the upper right of the tiny oval orange and red ground track field", "category": "overpass", "box": [467, 258, 501, 267], "size": "small"}
+{"id": "14610_1", "image": "14610.jpg", "width": 800, "height": 800, "expression": "A vehicle is above the green and gray overpass in the middle", "category": "vehicle", "box": [505, 178, 529, 209], "size": "small"}
+{"id": "14637_0", "image": "14637.jpg", "width": 800, "height": 800, "expression": "The stadium is below the red small ground track field on the top", "category": "stadium", "box": [203, 193, 561, 482], "size": "large"}
+{"id": "14766_2", "image": "14766.jpg", "width": 800, "height": 800, "expression": "The gray and black vehicle", "category": "vehicle", "box": [46, 550, 80, 568], "size": "small"}
+{"id": "14822_0", "image": "14822.jpg", "width": 800, "height": 800, "expression": "A blue tiny stadium", "category": "stadium", "box": [323, 245, 358, 285], "size": "medium"}
+{"id": "14847_2", "image": "14847.jpg", "width": 800, "height": 800, "expression": "The gray bridge at the bottom", "category": "bridge", "box": [500, 632, 587, 800], "size": "large"}
+{"id": "14889_1", "image": "14889.jpg", "width": 800, "height": 800, "expression": "A tiny gray and black slender bridge", "category": "bridge", "box": [172, 152, 385, 179], "size": "medium"}
+{"id": "14920_1", "image": "14920.jpg", "width": 800, "height": 800, "expression": "A storage tank in the middle", "category": "storagetank", "box": [361, 470, 384, 483], "size": "small"}
+{"id": "14925_0", "image": "14925.jpg", "width": 800, "height": 800, "expression": "A stadium is on the lower right of the baseball field on the top", "category": "stadium", "box": [440, 459, 521, 531], "size": "medium"}
+{"id": "15019_3", "image": "15019.jpg", "width": 800, "height": 800, "expression": "The vehicle is driving on the gray and black large bridge", "category": "vehicle", "box": [442, 263, 463, 288], "size": "small"}
+{"id": "15138_1", "image": "15138.jpg", "width": 800, "height": 800, "expression": "The bridge on the top", "category": "bridge", "box": [179, 13, 468, 407], "size": "large"}
+{"id": "15192_2", "image": "15192.jpg", "width": 800, "height": 800, "expression": "The windmill is above the windmill at the bottom", "category": "windmill", "box": [504, 456, 550, 484], "size": "medium"}
+{"id": "15210_1", "image": "15210.jpg", "width": 800, "height": 800, "expression": "A vehicle is similar in size to the vehicle on the top", "category": "vehicle", "box": [193, 497, 209, 535], "size": "small"}
+{"id": "15214_0", "image": "15214.jpg", "width": 800, "height": 800, "expression": "A large airport", "category": "airport", "box": [83, 358, 677, 478], "size": "large"}
+{"id": "15266_2", "image": "15266.jpg", "width": 800, "height": 800, "expression": "The vehicle is a little smaller than the vehicle on the upper left", "category": "vehicle", "box": [644, 15, 688, 22], "size": "small"}
+{"id": "15357_3", "image": "15357.jpg", "width": 800, "height": 800, "expression": "A harbor is on the upper right of the bridge on the lower right", "category": "harbor", "box": [651, 166, 757, 230], "size": "medium"}
+{"id": "15513_0", "image": "15513.jpg", "width": 800, "height": 800, "expression": "The tiny stadium", "category": "stadium", "box": [412, 178, 454, 233], "size": "medium"}
+{"id": "15571_3", "image": "15571.jpg", "width": 800, "height": 800, "expression": "A airplane at the bottom", "category": "airplane", "box": [382, 543, 523, 640], "size": "large"}
+{"id": "15609_1", "image": "15609.jpg", "width": 800, "height": 800, "expression": "A bridge on the right", "category": "bridge", "box": [594, 353, 638, 404], "size": "medium"}
+{"id": "15620_0", "image": "15620.jpg", "width": 800, "height": 800, "expression": "The storage tank on the left", "category": "storagetank", "box": [127, 227, 209, 303], "size": "medium"}
+{"id": "15626_0", "image": "15626.jpg", "width": 800, "height": 800, "expression": "A windmill on the upper left", "category": "windmill", "box": [138, 194, 179, 219], "size": "medium"}
+{"id": "15766_1", "image": "15766.jpg", "width": 800, "height": 800, "expression": "A vehicle on the upper left", "category": "vehicle", "box": [130, 162, 170, 257], "size": "medium"}
+{"id": "15866_1", "image": "15866.jpg", "width": 800, "height": 800, "expression": "A baseball field in the middle", "category": "baseballfield", "box": [347, 362, 480, 494], "size": "large"}
+{"id": "15873_4", "image": "15873.jpg", "width": 800, "height": 800, "expression": "The ship is much smaller than the ship in the middle", "category": "ship", "box": [682, 78, 728, 93], "size": "small"}
+{"id": "15883_1", "image": "15883.jpg", "width": 800, "height": 800, "expression": "The ship is much smaller than the large ship", "category": "ship", "box": [98, 389, 504, 447], "size": "large"}
+{"id": "16107_0", "image": "16107.jpg", "width": 800, "height": 800, "expression": "A long gray airport", "category": "airport", "box": [509, 190, 701, 679], "size": "large"}
+{"id": "16216_1", "image": "16216.jpg", "width": 800, "height": 800, "expression": "A vehicle on the left", "category": "vehicle", "box": [108, 234, 134, 266], "size": "small"}
+{"id": "16248_1", "image": "16248.jpg", "width": 800, "height": 800, "expression": "The gray tiny bridge", "category": "bridge", "box": [460, 596, 474, 642], "size": "small"}
+{"id": "16262_3", "image": "16262.jpg", "width": 800, "height": 800, "expression": "The vehicle on the upper left", "category": "vehicle", "box": [209, 196, 251, 217], "size": "small"}
+{"id": "16340_1", "image": "16340.jpg", "width": 800, "height": 800, "expression": "A small ship", "category": "ship", "box": [57, 364, 231, 416], "size": "medium"}
+{"id": "16379_3", "image": "16379.jpg", "width": 800, "height": 800, "expression": "A large expressway service area", "category": "Expressway-Service-area", "box": [178, 104, 667, 418], "size": "large"}
+{"id": "16396_2", "image": "16396.jpg", "width": 800, "height": 800, "expression": "The bridge is a little smaller than the bridge on the right", "category": "bridge", "box": [578, 746, 598, 757], "size": "small"}
+{"id": "16479_1", "image": "16479.jpg", "width": 800, "height": 800, "expression": "A ground track field is on the lower right of the blue and gray stadium", "category": "groundtrackfield", "box": [358, 543, 566, 748], "size": "large"}
+{"id": "16588_1", "image": "16588.jpg", "width": 800, "height": 800, "expression": "A windmill on the lower right", "category": "windmill", "box": [565, 658, 663, 735], "size": "medium"}
+{"id": "16756_0", "image": "16756.jpg", "width": 800, "height": 800, "expression": "The large overpass", "category": "overpass", "box": [105, 401, 682, 545], "size": "large"}
+{"id": "16824_2", "image": "16824.jpg", "width": 800, "height": 800, "expression": "A vehicle is below the vehicle on the top", "category": "vehicle", "box": [519, 341, 539, 373], "size": "small"}
+{"id": "16902_1", "image": "16902.jpg", "width": 800, "height": 800, "expression": "The vehicle in the middle", "category": "vehicle", "box": [434, 447, 453, 455], "size": "small"}
+{"id": "17133_4", "image": "17133.jpg", "width": 800, "height": 800, "expression": "A windmill on the lower right", "category": "windmill", "box": [694, 653, 749, 667], "size": "small"}
+{"id": "17242_3", "image": "17242.jpg", "width": 800, "height": 800, "expression": "The bridge is on the upper left of the stadium on the lower right", "category": "bridge", "box": [164, 19, 191, 39], "size": "small"}
+{"id": "17371_1", "image": "17371.jpg", "width": 800, "height": 800, "expression": "The baseball field is much bigger than the baseball field at the bottom", "category": "baseballfield", "box": [374, 391, 396, 414], "size": "small"}
+{"id": "17420_1", "image": "17420.jpg", "width": 800, "height": 800, "expression": "The basketball court on the right", "category": "basketballcourt", "box": [507, 320, 660, 503], "size": "large"}
+{"id": "17436_0", "image": "17436.jpg", "width": 800, "height": 800, "expression": "The baseball field is on the upper left of the gray basketball court on the right", "category": "baseballfield", "box": [50, 139, 295, 389], "size": "large"}
+{"id": "17549_0", "image": "17549.jpg", "width": 800, "height": 800, "expression": "The baseball field is on the right of the vehicle on the upper left", "category": "baseballfield", "box": [447, 126, 635, 309], "size": "large"}
+{"id": "17573_1", "image": "17573.jpg", "width": 800, "height": 800, "expression": "A ground track field at the bottom", "category": "groundtrackfield", "box": [425, 548, 450, 586], "size": "small"}
+{"id": "17674_3", "image": "17674.jpg", "width": 800, "height": 800, "expression": "The bridge is on the upper right of the chimney on the right", "category": "bridge", "box": [761, 10, 800, 58], "size": "medium"}
+{"id": "17679_0", "image": "17679.jpg", "width": 800, "height": 800, "expression": "The baseball field on the upper right", "category": "baseballfield", "box": [722, 169, 762, 206], "size": "medium"}
+{"id": "17695_3", "image": "17695.jpg", "width": 800, "height": 800, "expression": "The blue ground track field", "category": "groundtrackfield", "box": [675, 181, 742, 220], "size": "medium"}
+{"id": "17702_2", "image": "17702.jpg", "width": 800, "height": 800, "expression": "The small storage tank", "category": "storagetank", "box": [626, 360, 699, 411], "size": "medium"}
+{"id": "17717_3", "image": "17717.jpg", "width": 800, "height": 800, "expression": "The bridge is similar in size to the tiny cyan and green dam", "category": "bridge", "box": [286, 600, 312, 626], "size": "small"}
+{"id": "17835_0", "image": "17835.jpg", "width": 800, "height": 800, "expression": "A oval ground track field", "category": "groundtrackfield", "box": [466, 11, 725, 582], "size": "large"}
+{"id": "17916_1", "image": "17916.jpg", "width": 800, "height": 800, "expression": "The vehicle is on the lower right of the ship on the left", "category": "vehicle", "box": [538, 546, 555, 579], "size": "small"}
+{"id": "18152_4", "image": "18152.jpg", "width": 800, "height": 800, "expression": "A white airplane", "category": "airplane", "box": [354, 163, 383, 190], "size": "small"}
+{"id": "18503_0", "image": "18503.jpg", "width": 800, "height": 800, "expression": "The chimney in the middle", "category": "chimney", "box": [354, 379, 532, 532], "size": "large"}
+{"id": "18529_2", "image": "18529.jpg", "width": 800, "height": 800, "expression": "A tiny vehicle", "category": "vehicle", "box": [529, 96, 541, 119], "size": "small"}
+{"id": "18677_0", "image": "18677.jpg", "width": 800, "height": 800, "expression": "A windmill on the top", "category": "windmill", "box": [355, 103, 502, 192], "size": "large"}
+{"id": "18702_6", "image": "18702.jpg", "width": 800, "height": 800, "expression": "The overpass on the right", "category": "overpass", "box": [498, 327, 692, 766], "size": "large"}
+{"id": "18804_3", "image": "18804.jpg", "width": 800, "height": 800, "expression": "The windmill at the bottom", "category": "windmill", "box": [408, 630, 447, 676], "size": "medium"}
+{"id": "18817_1", "image": "18817.jpg", "width": 800, "height": 800, "expression": "A windmill on the upper right", "category": "windmill", "box": [648, 198, 749, 236], "size": "medium"}
+{"id": "18919_3", "image": "18919.jpg", "width": 800, "height": 800, "expression": "The ship on the lower right", "category": "ship", "box": [731, 618, 779, 756], "size": "medium"}
+{"id": "18945_0", "image": "18945.jpg", "width": 800, "height": 800, "expression": "A stadium on the right", "category": "stadium", "box": [617, 193, 729, 318], "size": "large"}
+{"id": "19085_4", "image": "19085.jpg", "width": 800, "height": 800, "expression": "A bridge is much smaller than the stadium on the lower left", "category": "bridge", "box": [552, 329, 586, 346], "size": "small"}
+{"id": "19093_6", "image": "19093.jpg", "width": 800, "height": 800, "expression": "A ground track field on the lower left", "category": "groundtrackfield", "box": [221, 746, 262, 791], "size": "medium"}
+{"id": "19151_2", "image": "19151.jpg", "width": 800, "height": 800, "expression": "The red and gray vehicle", "category": "vehicle", "box": [724, 105, 741, 113], "size": "small"}
+{"id": "19727_4", "image": "19727.jpg", "width": 800, "height": 800, "expression": "The harbor on the upper right", "category": "harbor", "box": [624, 133, 800, 361], "size": "large"}
+{"id": "19780_0", "image": "19780.jpg", "width": 800, "height": 800, "expression": "The small expressway toll station in the middle", "category": "Expressway-toll-station", "box": [419, 300, 533, 413], "size": "large"}
+{"id": "19918_3", "image": "19918.jpg", "width": 800, "height": 800, "expression": "A vehicle is on the lower right of the vehicle on the top", "category": "vehicle", "box": [453, 423, 490, 504], "size": "medium"}
+{"id": "19948_3", "image": "19948.jpg", "width": 800, "height": 800, "expression": "The red vehicle", "category": "vehicle", "box": [617, 391, 631, 403], "size": "small"}
+{"id": "19955_4", "image": "19955.jpg", "width": 800, "height": 800, "expression": "A ground track field on the lower right", "category": "groundtrackfield", "box": [677, 556, 729, 638], "size": "medium"}
+{"id": "20009_2", "image": "20009.jpg", "width": 800, "height": 800, "expression": "The vehicle is a little smaller than the red vehicle", "category": "vehicle", "box": [427, 685, 441, 704], "size": "small"}
+{"id": "20021_1", "image": "20021.jpg", "width": 800, "height": 800, "expression": "The expressway service area in the middle", "category": "Expressway-Service-area", "box": [229, 227, 279, 291], "size": "medium"}
+{"id": "20082_1", "image": "20082.jpg", "width": 800, "height": 800, "expression": "A ship is on the right of the ship on the upper left", "category": "ship", "box": [590, 235, 677, 280], "size": "medium"}
+{"id": "20223_1", "image": "20223.jpg", "width": 800, "height": 800, "expression": "The storage tank on the lower left", "category": "storagetank", "box": [56, 506, 269, 710], "size": "large"}
+{"id": "20272_2", "image": "20272.jpg", "width": 800, "height": 800, "expression": "A rectangular gray large tennis court", "category": "tenniscourt", "box": [265, 374, 373, 580], "size": "large"}
+{"id": "20382_0", "image": "20382.jpg", "width": 800, "height": 800, "expression": "A tiny bridge", "category": "bridge", "box": [479, 369, 543, 433], "size": "medium"}
+{"id": "20424_1", "image": "20424.jpg", "width": 800, "height": 800, "expression": "The vehicle is on the upper right of the small vehicle", "category": "vehicle", "box": [514, 568, 545, 580], "size": "small"}
+{"id": "20445_3", "image": "20445.jpg", "width": 800, "height": 800, "expression": "A windmill on the right", "category": "windmill", "box": [719, 284, 763, 310], "size": "medium"}
+{"id": "20451_0", "image": "20451.jpg", "width": 800, "height": 800, "expression": "The slender gray bridge in the middle", "category": "bridge", "box": [300, 360, 569, 487], "size": "large"}
+{"id": "20524_0", "image": "20524.jpg", "width": 800, "height": 800, "expression": "The large dam", "category": "dam", "box": [35, 280, 431, 570], "size": "large"}
+{"id": "20540_2", "image": "20540.jpg", "width": 800, "height": 800, "expression": "A dam on the right", "category": "dam", "box": [579, 355, 615, 417], "size": "medium"}
+{"id": "20542_0", "image": "20542.jpg", "width": 800, "height": 800, "expression": "The expressway toll station is below the overpass on the upper right", "category": "Expressway-toll-station", "box": [670, 511, 729, 536], "size": "medium"}
+{"id": "20727_1", "image": "20727.jpg", "width": 800, "height": 800, "expression": "The baseball field is on the lower left of the white oval ground track field", "category": "baseballfield", "box": [111, 680, 148, 713], "size": "medium"}
+{"id": "20865_1", "image": "20865.jpg", "width": 800, "height": 800, "expression": "The windmill on the right", "category": "windmill", "box": [598, 494, 639, 581], "size": "medium"}
+{"id": "20996_0", "image": "20996.jpg", "width": 800, "height": 800, "expression": "A ground track field is on the upper left of the baseball field on the lower right", "category": "groundtrackfield", "box": [71, 20, 675, 300], "size": "large"}
+{"id": "21275_2", "image": "21275.jpg", "width": 800, "height": 800, "expression": "The chimney is on the lower left of the gray chimney", "category": "chimney", "box": [138, 476, 169, 498], "size": "small"}
+{"id": "21353_2", "image": "21353.jpg", "width": 800, "height": 800, "expression": "The ship on the right", "category": "ship", "box": [717, 326, 738, 365], "size": "small"}
+{"id": "21356_1", "image": "21356.jpg", "width": 800, "height": 800, "expression": "A vehicle at the bottom", "category": "vehicle", "box": [543, 569, 553, 599], "size": "small"}
+{"id": "21395_1", "image": "21395.jpg", "width": 800, "height": 800, "expression": "The vehicle at the bottom", "category": "vehicle", "box": [258, 574, 286, 613], "size": "medium"}
+{"id": "21520_3", "image": "21520.jpg", "width": 800, "height": 800, "expression": "A expressway toll station on the left", "category": "Expressway-toll-station", "box": [93, 306, 123, 361], "size": "medium"}
+{"id": "21677_3", "image": "21677.jpg", "width": 800, "height": 800, "expression": "A ground track field on the right", "category": "groundtrackfield", "box": [560, 455, 580, 500], "size": "small"}
+{"id": "21820_0", "image": "21820.jpg", "width": 800, "height": 800, "expression": "The gray and black vehicle", "category": "vehicle", "box": [399, 260, 416, 276], "size": "small"}
+{"id": "21823_2", "image": "21823.jpg", "width": 800, "height": 800, "expression": "The vehicle is a little smaller than the vehicle at the bottom", "category": "vehicle", "box": [239, 363, 270, 385], "size": "small"}
+{"id": "21866_1", "image": "21866.jpg", "width": 800, "height": 800, "expression": "The vehicle on the lower right", "category": "vehicle", "box": [659, 700, 675, 725], "size": "small"}
+{"id": "21892_1", "image": "21892.jpg", "width": 800, "height": 800, "expression": "The blue vehicle", "category": "vehicle", "box": [1, 400, 11, 420], "size": "small"}
+{"id": "21957_0", "image": "21957.jpg", "width": 800, "height": 800, "expression": "The huge overpass", "category": "overpass", "box": [184, 196, 676, 692], "size": "large"}
+{"id": "22010_0", "image": "22010.jpg", "width": 800, "height": 800, "expression": "A expressway service area in the middle", "category": "Expressway-Service-area", "box": [240, 80, 631, 431], "size": "large"}
+{"id": "22056_7", "image": "22056.jpg", "width": 800, "height": 800, "expression": "A bridge is below the expressway toll station on the upper right", "category": "bridge", "box": [710, 587, 760, 608], "size": "medium"}
+{"id": "22106_2", "image": "22106.jpg", "width": 800, "height": 800, "expression": "A tennis court is on the upper left of the basketball court at the bottom", "category": "tenniscourt", "box": [390, 422, 449, 552], "size": "medium"}
+{"id": "22133_1", "image": "22133.jpg", "width": 800, "height": 800, "expression": "A ground track field is on the upper right of the orange baseball field in the middle", "category": "groundtrackfield", "box": [95, 18, 775, 308], "size": "large"}
+{"id": "22144_0", "image": "22144.jpg", "width": 800, "height": 800, "expression": "A small gray train station in the middle", "category": "trainstation", "box": [189, 344, 394, 439], "size": "large"}
+{"id": "22195_1", "image": "22195.jpg", "width": 800, "height": 788, "expression": "A vehicle at the bottom", "category": "vehicle", "box": [508, 556, 533, 567], "size": "small"}
+{"id": "22217_4", "image": "22217.jpg", "width": 800, "height": 800, "expression": "A ground track field is on the upper left of the tiny gray overpass", "category": "groundtrackfield", "box": [269, 420, 298, 445], "size": "small"}
+{"id": "22251_1", "image": "22251.jpg", "width": 800, "height": 800, "expression": "A tiny bridge on the top", "category": "bridge", "box": [484, 26, 500, 43], "size": "small"}
+{"id": "22447_1", "image": "22447.jpg", "width": 800, "height": 800, "expression": "A windmill at the bottom", "category": "windmill", "box": [244, 683, 280, 764], "size": "medium"}
+{"id": "22623_2", "image": "22623.jpg", "width": 800, "height": 800, "expression": "The baseball field at the bottom", "category": "baseballfield", "box": [278, 623, 404, 746], "size": "large"}
+{"id": "22725_2", "image": "22725.jpg", "width": 800, "height": 800, "expression": "The overpass on the right", "category": "overpass", "box": [766, 458, 780, 498], "size": "small"}
+{"id": "22783_2", "image": "22783.jpg", "width": 800, "height": 800, "expression": "The vehicle on the right", "category": "vehicle", "box": [671, 345, 717, 368], "size": "medium"}
+{"id": "22929_4", "image": "22929.jpg", "width": 800, "height": 800, "expression": "A ship is on the lower right of the ship on the top", "category": "ship", "box": [682, 395, 768, 460], "size": "medium"}
+{"id": "23039_3", "image": "23039.jpg", "width": 800, "height": 800, "expression": "A vehicle on the right", "category": "vehicle", "box": [645, 381, 688, 399], "size": "small"}
+{"id": "23097_0", "image": "23097.jpg", "width": 800, "height": 800, "expression": "A orange and gray bridge in the middle", "category": "bridge", "box": [228, 219, 567, 553], "size": "large"}
+{"id": "23164_0", "image": "23164.jpg", "width": 800, "height": 800, "expression": "The gray tiny bridge in the middle", "category": "bridge", "box": [371, 342, 408, 487], "size": "medium"}
+{"id": "23217_1", "image": "23217.jpg", "width": 800, "height": 800, "expression": "The ship is much smaller than the ship on the right", "category": "ship", "box": [523, 548, 557, 584], "size": "medium"}
+{"id": "23231_2", "image": "23231.jpg", "width": 800, "height": 800, "expression": "The gray tiny expressway toll station", "category": "Expressway-toll-station", "box": [670, 312, 689, 326], "size": "small"}
+{"id": "23253_0", "image": "23253.jpg", "width": 800, "height": 800, "expression": "A orange baseball field", "category": "baseballfield", "box": [251, 140, 335, 224], "size": "medium"}
+{"id": "23254_1", "image": "23254.jpg", "width": 800, "height": 800, "expression": "The vehicle is on the right of the gray and black harbor on the upper left", "category": "vehicle", "box": [309, 327, 346, 346], "size": "small"}
+{"id": "23315_0", "image": "23315.jpg", "width": 800, "height": 800, "expression": "The windmill on the top", "category": "windmill", "box": [391, 115, 472, 172], "size": "medium"}
+{"id": "23362_1", "image": "23362.jpg", "width": 800, "height": 800, "expression": "The vehicle on the right", "category": "vehicle", "box": [580, 473, 632, 547], "size": "medium"}
+{"id": "23383_0", "image": "23383.jpg", "width": 800, "height": 800, "expression": "A vehicle is driving on the gray small bridge in the middle", "category": "vehicle", "box": [438, 484, 455, 536], "size": "small"}
+{"id": "23443_3", "image": "23443.jpg", "width": 800, "height": 800, "expression": "A ship is on the lower right of the ship on the upper left", "category": "ship", "box": [688, 174, 747, 203], "size": "medium"}
