@@ -20,4 +20,41 @@ Image + text input -> exactly one box.
 
 - Data: DIOR-RSVG (see [Data](#Data)).
 - Output: one box.
-- Metrics: Acc@0.5 (share of answers with IoU >= 0.5), mean IoU, both overall and per target size (small / medium / large relative to the image).
+- Metrics: Acc@0.5 (share of answers with IoU >= 0.5), mean IoU, both overall and per target size (small / medium / large, see [Data](#Data)).
+
+# Data
+
+Aerial grounding -> Small objects seen from an unusual viewpoint, so the task is slightly off the distribution VLMs usually see + real value in zooming. Grounded queries refer to specific objects ("the vehicle next to the roundabout"), training a traditional object detector or an open vocab one wouldn't solve the problem.
+
+## v0: DIOR-RSVG
+ 
+- 38,320 image-expression pairs over 17,402 images (800x800), 20 categories, built on DIOR. Expressions are template-generated (~7.5 words on average). One box per expression.
+- Source: HF dataset `LittleCollections/DIOR-RSVG` (original release: VOC-style XML per image, JPEGs, official `train/val/test.txt` index files).
+- Item = one `<object>` of an annotation file: image, expression, category, box in pixels `[x1, y1, x2, y2]`. Item id = `<image stem>_<object index>`.
+- Size buckets, from the box area in pixels (COCO thresholds): small < 32², medium < 96², large otherwise. Over all items: small 17%, medium 29%, large 54%.
+- Splits (`splits/`, built by `scripts/prepare_data.py`, seed 0): our own split **by image**, not the official one (the official split shares images between train and test, see the first check below).
+
+| Split | Images | All items (`*_all.jsonl`) | Working subset |
+|---|---|---|---|
+| Train | 12,181 (70%) | 26,830 | `train_3k.jsonl` |
+| Val | 1,740 (10%) | 3,788 | `val_300.jsonl` |
+| Test | 3,481 (20%) | 7,700 | `test_1k.jsonl` |
+
+Working subsets: one item per image, balanced by size (1/3 small, 1/3 medium, 1/3 large). "Overall" metrics on them are therefore over a size-balanced set, not the natural distribution.
+
+### Checks on download
+
+- [x] Split leakage by image: The official split shares 2,449 images between train and val, 4,206 between train and test and 1,115 between val and test, so we re-split by image. `tests/test_splits.py` checks there is no overlap.
+- [x] Target size distribution: Plenty of small targets overall, but picking one item per image gives only ~10% small, hence the size-balanced subsets.
+- [ ] Box format: pending (needs a model server); see Open TODOs.
+- [x] Duplicates: 1 repeated (image, expression) pair; both are removed.
+
+### Reproducing
+
+```bash
+uv sync
+uv run hf download LittleCollections/DIOR-RSVG --repo-type dataset --local-dir data/raw/dior_rsvg
+(cd data/raw/dior_rsvg && unzip -q Annotations.zip && unzip -q JPEGImages.zip)
+uv run scripts/prepare_data.py   # writes splits/
+uv run pytest
+```
