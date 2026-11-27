@@ -46,7 +46,7 @@ Working subsets: one item per image, balanced by size (1/3 small, 1/3 medium, 1/
 
 - [x] Split leakage by image: The official split shares 2,449 images between train and val, 4,206 between train and test and 1,115 between val and test, so we re-split by image. `tests/test_splits.py` checks there is no overlap.
 - [x] Target size distribution: Plenty of small targets overall, but picking one item per image gives only ~10% small, hence the size-balanced subsets.
-- [ ] Box format: pending (needs a model server); see Open TODOs.
+- [x] Box format: Qwen3.5 answers `[x1, y1, x2, y2]` in **0-1000 relative coordinates** of the image it is shown (whatever its pixel size). We use this format everywhere the model reads or writes boxes; labels stay in pixels and are converted with `boxbox/boxes.py`. Checked with `scripts/check_box_format.py`: the same image sent at 800 px and 480 px gives the same coordinates (median ratio 1.00; pixels would give 0.60), and answers go above 800. On 30 val items, Qwen3.5-2B scores mean IoU 0.54 when read as 0-1000 and 0.09 when read as pixels. With a neutral prompt (`--prompt neutral`: "give its bounding box", no format, key or scale), 59/60 answers come unprompted as ```` ```json [{"bbox_2d": [x1, y1, x2, y2], "label": "..."}] ``` ````, 0-1000, corners (`xyxy` mean IoU 0.57 vs 0.11 for `[x, y, w, h]`). So this list-of-objects JSON is the model's native format, asking for it does not bias the model.
 - [x] Duplicates: 1 repeated (image, expression) pair; both are removed.
 
 ### Reproducing
