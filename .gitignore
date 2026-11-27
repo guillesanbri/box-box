@@ -1,0 +1,12 @@
+# Machine-specific helpers and credentials
+.local/
+
+# Data, model outputs and results
+data/
+runs/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/

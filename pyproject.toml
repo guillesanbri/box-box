@@ -1,0 +1,19 @@
+[project]
+name = "boxbox"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "huggingface_hub>=1.0",
+    "openai>=2.0",
+    "pillow>=11.0",
+]
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+packages = ["boxbox"]
