@@ -6,19 +6,24 @@ from boxbox.answers import grade
 from boxbox.data import image_to_data_url, load_image
 from boxbox.models import MAX_TOKENS, SAMPLING, chat, mode_name
 
-ANSWER_FORMAT = 'Output its bounding box in JSON format: [{{"bbox_2d": [x1, y1, x2, y2], "label": "..."}}]'  # {{ }} = literal braces for .format()
-
+# What to locate, per dataset. Shared by the single-turn and the tool (agent) prompts.
 # AerialVG captions describe the target and other objects around it; only the main one is the answer.
-PROMPTS = {
-    "dior_rsvg": 'Locate "{expression}" in the image. ' + ANSWER_FORMAT,
-    "refdrone": 'Locate "{expression}" in the image. ' + ANSWER_FORMAT,
+TASKS = {
+    "dior_rsvg": 'Locate "{expression}" in the image.',
+    "refdrone": 'Locate "{expression}" in the image.',
     "aerialvg": 'Locate the main object described in "{expression}" '
-                "(the other objects in the description only help you identify it). " + ANSWER_FORMAT,
+                "(the other objects in the description only help you identify it).",
 }
+
+ANSWER_FORMAT = 'Output its bounding box in JSON format: [{"bbox_2d": [x1, y1, x2, y2], "label": "..."}]'
+
+
+def task_sentence(item):
+    return TASKS[item["dataset"]].format(expression=item["expression"])
 
 
 def prompt_for(item):
-    return PROMPTS[item["dataset"]].format(expression=item["expression"])
+    return task_sentence(item) + " " + ANSWER_FORMAT
 
 
 def build_messages(image, prompt):

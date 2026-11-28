@@ -12,27 +12,33 @@ import time
 from boxbox.answers import grade, parse_view
 from boxbox.data import image_to_data_url, load_image
 from boxbox.models import MAX_MODEL_LEN, MAX_TOKENS, SAMPLING, chat, mode_name
+from boxbox.single_turn import task_sentence
 from boxbox.zoom import ZOOM_TOOL, crop_view, zoom_region
 
 MAX_TURNS = 3
 CONTEXT_MARGIN = 2048  # tokens kept free for the next tool result (text + one image)
 
-PROMPT = (
-    'Locate "{expression}" in the image. '
+TOOL_INSTRUCTIONS = (
     "Before answering, you can use the zoom tool to look at a region in more detail. "
     "Every image you see is a view: view 0 is the full image, and each zoom returns a new view. "
-    "You can zoom at most {max_zooms} times. "
-    'Output the final bounding box in JSON format: [{{"bbox_2d": [x1, y1, x2, y2], "view": <view number>, "label": "..."}}], '
-    "with the coordinates relative to that view."
+    f"You can zoom at most {MAX_TURNS - 1} times."
 )
+ANSWER_FORMAT = ('Output the final bounding box in JSON format: '
+                 '[{"bbox_2d": [x1, y1, x2, y2], "view": <view number>, "label": "..."}], '
+                 "with the coordinates relative to that view.")
 
 
-def build_first_message(image, expression):
+def prompt_for(item):
+    """The task sentence (per dataset, shared with single-turn), then the tool instructions and answer format."""
+    return " ".join([task_sentence(item), TOOL_INSTRUCTIONS, ANSWER_FORMAT])
+
+
+def build_first_message(image, prompt):
     return {
         "role": "user",
         "content": [
             {"type": "image_url", "image_url": {"url": image_to_data_url(image)}},
-            {"type": "text", "text": PROMPT.format(expression=expression, max_zooms=MAX_TURNS - 1)},
+            {"type": "text", "text": prompt},
         ],
     }
 
@@ -59,7 +65,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_th
     mode = mode_name(thinking)
     image = load_image(item)
     views = [[0, 0, image.width, image.height]]  # regions of the original image, in pixels
-    messages = [build_first_message(image, item["expression"])]
+    messages = [build_first_message(image, prompt_for(item))]
     turns = []
     final_text, failure = None, None
     used_tokens = 0
@@ -143,7 +149,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_th
         "reasoning_effort": reasoning_effort,
         "tools": ["zoom"],
         "max_turns": MAX_TURNS,
-        "prompt": PROMPT.format(expression=item["expression"], max_zooms=MAX_TURNS - 1),
+        "prompt": prompt_for(item),
         "sampling": SAMPLING[model][mode],
         "seed": seed,
         "turns": turns,
