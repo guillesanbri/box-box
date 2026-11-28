@@ -6,18 +6,27 @@ from boxbox.answers import grade
 from boxbox.data import image_to_data_url, load_image
 from boxbox.models import MAX_TOKENS, SAMPLING, chat, mode_name
 
-PROMPT = (
-    'Locate "{expression}" in the image. '
-    'Output its bounding box in JSON format: [{{"bbox_2d": [x1, y1, x2, y2], "label": "..."}}]'
-)
+ANSWER_FORMAT = 'Output its bounding box in JSON format: [{{"bbox_2d": [x1, y1, x2, y2], "label": "..."}}]'  # {{ }} = literal braces for .format()
+
+# AerialVG captions describe the target and other objects around it; only the main one is the answer.
+PROMPTS = {
+    "dior_rsvg": 'Locate "{expression}" in the image. ' + ANSWER_FORMAT,
+    "refdrone": 'Locate "{expression}" in the image. ' + ANSWER_FORMAT,
+    "aerialvg": 'Locate the main object described in "{expression}" '
+                "(the other objects in the description only help you identify it). " + ANSWER_FORMAT,
+}
 
 
-def build_messages(image, expression):
+def prompt_for(item):
+    return PROMPTS[item["dataset"]].format(expression=item["expression"])
+
+
+def build_messages(image, prompt):
     return [{
         "role": "user",
         "content": [
             {"type": "image_url", "image_url": {"url": image_to_data_url(image)}},
-            {"type": "text", "text": PROMPT.format(expression=expression)},
+            {"type": "text", "text": prompt},
         ],
     }]
 
@@ -26,7 +35,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None):
     """Ask the model once and grade the answer. Returns one record (a dict) for the run file."""
     mode = mode_name(thinking)
     start = time.time()
-    response = chat(client, model, build_messages(load_image(item), item["expression"]),
+    response = chat(client, model, build_messages(load_image(item), prompt_for(item)),
                     thinking, seed, MAX_TOKENS[mode], reasoning_effort)
     seconds = time.time() - start
 
@@ -42,7 +51,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None):
         "model": model,
         "thinking": thinking,
         "reasoning_effort": reasoning_effort,
-        "prompt": PROMPT.format(expression=item["expression"]),
+        "prompt": prompt_for(item),
         "sampling": SAMPLING[model][mode],
         "max_tokens": MAX_TOKENS[mode],
         "seed": seed,
