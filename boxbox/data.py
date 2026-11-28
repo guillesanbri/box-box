@@ -24,6 +24,12 @@ def load_image(item):
     return Image.open(IMAGE_DIRS[item["dataset"]] / item["image"]).convert("RGB")
 
 
+def image_size(item):
+    """(width, height) of the item's original image, read from the file header only."""
+    with Image.open(IMAGE_DIRS[item["dataset"]] / item["image"]) as image:
+        return image.size
+
+
 def image_to_data_url(image):
     """Encode a PIL image as a PNG data URL, the format the OpenAI API accepts for images."""
     buffer = io.BytesIO()

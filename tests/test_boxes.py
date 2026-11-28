@@ -1,4 +1,4 @@
-from boxbox.boxes import clip_and_order, iou, model_to_pixels, size_bucket
+from boxbox.boxes import center_distance, clip_and_order, iou, model_to_pixels, size_bucket
 
 
 def test_iou_identical():
@@ -31,3 +31,8 @@ def test_model_to_pixels_crop():
 
 def test_clip_and_order():
     assert clip_and_order([900, -5, 100, 50], 800, 800) == [100, 0, 800, 50]
+
+
+def test_center_distance():
+    # centers (5, 5) and (8, 9): a 3-4-5 triangle
+    assert center_distance([0, 0, 10, 10], [6, 6, 10, 12]) == 5.0

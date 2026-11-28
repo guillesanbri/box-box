@@ -24,6 +24,13 @@ def iou(a, b):
     return inter / union if union > 0 else 0.0
 
 
+def center_distance(a, b):
+    """Distance between the two box centers, in the boxes' units (pixels for us)."""
+    ax, ay = (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
+    bx, by = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    return ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5
+
+
 def size_bucket(box):
     """'small' / 'medium' / 'large' from the box area in original-image pixels."""
     a = area(box)
