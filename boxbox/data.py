@@ -10,6 +10,8 @@ from PIL import Image
 # item["image"] is a path relative to its dataset's directory.
 IMAGE_DIRS = {
     "dior_rsvg": Path("data/raw/dior_rsvg/JPEGImages"),
+    "refdrone": Path("data/raw/visdrone"),
+}
 
 
 def load_items(path):
