@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "huggingface_hub>=1.0",
+    "matplotlib>=3.9",
     "openai>=2.0",
     "pillow>=11.0",
 ]
