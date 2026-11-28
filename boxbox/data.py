@@ -11,6 +11,7 @@ from PIL import Image
 IMAGE_DIRS = {
     "dior_rsvg": Path("data/raw/dior_rsvg/JPEGImages"),
     "refdrone": Path("data/raw/visdrone"),
+    "aerialvg": Path("data/raw/visdrone"),
 }
 
 
@@ -20,7 +21,7 @@ def load_items(path):
 
 
 def load_image(item):
-    return Image.open(IMAGE_DIR / item["image"]).convert("RGB")
+    return Image.open(IMAGE_DIRS[item["dataset"]] / item["image"]).convert("RGB")
 
 
 def image_to_data_url(image):
