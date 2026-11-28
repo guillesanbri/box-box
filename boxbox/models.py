@@ -26,7 +26,7 @@ SAMPLING = {
     "Qwen/Qwen3.8-27B": QWEN38,
 }
 
-MAX_TOKENS = {"thinking_off": 1024, "thinking_on": 16384}  # per assistant turn
+MAX_TOKENS = {"thinking_off": 1024, "thinking_on": 8192}  # per assistant turn
 MAX_MODEL_LEN = 32768  # same as scripts/serve_vllm.sh: prompt + all turns must fit
 
 

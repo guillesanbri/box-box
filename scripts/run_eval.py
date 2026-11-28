@@ -58,7 +58,7 @@ def main():
     todo = [it for it in items if it["id"] not in done]
     print(f"{len(items)} items, {len(done)} already in {out}, running {len(todo)}")
 
-    client = OpenAI(base_url=args.base_url, api_key="unused", timeout=3600)
+    client = OpenAI(base_url=args.base_url, api_key="unused", timeout=3600, max_retries=0)
     thinking = args.thinking == "on"
 
     def run(item):
