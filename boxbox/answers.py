@@ -13,6 +13,15 @@ def parse_boxes(text):
     return [[float(v) for v in match] for match in FOUR_NUMBERS.findall(text or "")]
 
 
+VIEW = re.compile(r'"view"\s*:\s*(\d+)')
+
+
+def parse_view(text):
+    """The view number of an answer like [{"bbox_2d": [...], "view": 2}]; 0 if not given."""
+    match = VIEW.search(text or "")
+    return int(match.group(1)) if match else 0
+
+
 def grade(text, finish_reason, item, region=None):
     """Grade a final answer for a single-target item.
 
