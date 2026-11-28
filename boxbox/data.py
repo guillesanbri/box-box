@@ -7,7 +7,9 @@ from pathlib import Path
 
 from PIL import Image
 
-IMAGE_DIR = Path("data/raw/dior_rsvg/JPEGImages")
+# item["image"] is a path relative to its dataset's directory.
+IMAGE_DIRS = {
+    "dior_rsvg": Path("data/raw/dior_rsvg/JPEGImages"),
 
 
 def load_items(path):

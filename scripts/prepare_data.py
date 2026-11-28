@@ -36,6 +36,7 @@ def read_items():
             box = [int(float(b.find(t).text)) for t in ("xmin", "ymin", "xmax", "ymax")]
             items.append({
                 "id": f"{Path(image).stem}_{k}",
+                "dataset": "dior_rsvg",
                 "image": image,
                 "width": width,
                 "height": height,
