@@ -13,10 +13,15 @@ running. On the next run with the same --out, those items are run again.
 Usage:
   uv run scripts/run_eval.py --model Qwen/Qwen3.5-2B --thinking off --tools none \
       --split splits/val_300.jsonl --out runs/val_300/qwen3.5-2b_single_thinking-off.jsonl
+
+Through OpenRouter (models in boxbox.models.OPENROUTER_MODELS), with the key in OPENAI_API_KEY:
+  OPENAI_API_KEY=... uv run scripts/run_eval.py --model qwen/qwen3.8-flash --thinking on --tools zoom \
+      --base-url https://openrouter.ai/api/v1 --split splits/aerialvg/val_300.jsonl --out ...
 """
 
 import argparse
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -90,7 +95,8 @@ def main():
     todo = [it for it in items if it["id"] not in done]
     print(f"{len(items)} items, {len(done)} already in {out}, running {len(todo)}")
 
-    client = OpenAI(base_url=args.base_url, api_key="unused", timeout=5400, max_retries=0)
+    # our vLLM server needs no key; for an API, pass it in OPENAI_API_KEY
+    client = OpenAI(base_url=args.base_url, api_key=os.environ.get("OPENAI_API_KEY", "unused"), timeout=5400, max_retries=0)
     thinking = args.thinking == "on"
 
     def run(item):
