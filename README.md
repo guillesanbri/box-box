@@ -27,6 +27,14 @@ Image + text input -> exactly one box.
     - **Mean IoU**: with failed answer counting as 0.
     - **Center distance**: distance between the predicted and label box centers, as a fraction of the image diagonal; mean over the answers that have a box. 
 
+# Agent environment
+
+- Tools (both offered on every turn):
+  - `zoom(view, bbox_2d)`: crop a region of a view (0-1000 coordinates of that view); returns the crop (longer side 800 px) as a new view with its number. An invalid call gets an error message that says what was wrong.
+  - `answer(view, bbox_2d)`: the final box; ends the episode.
+- The model answers in the coordinates of the view it is looking at; the environment maps them back to the full image.
+- Limits: max 3 assistant turns (the last must be `answer`), min crop size. Before the last turn, a user message asks for the answer ("You cannot zoom anymore. Give your final answer now with the answer tool."); a zoom on the last turn ends the episode without an answer.
+- Context policy: within an episode, everything is kept in context, including the thinking of earlier turns. The same policy is used for teacher traces, SFT data, RL rollouts and inference.
 
 # Methodology
  
