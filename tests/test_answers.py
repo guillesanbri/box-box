@@ -12,6 +12,13 @@ def test_several_boxes_in_order():
     assert parse_boxes("[1, 2, 3, 4] and [5,6,7,8]") == [[1, 2, 3, 4], [5, 6, 7, 8]]
 
 
+def test_only_bbox_2d_entries_when_present():
+    text = 'The car is at about [495, 458, 562, 560].\n```json\n[{"bbox_2d": [10, 20, 30, 40], "view": 1}]\n```'
+    assert parse_boxes(text) == [[10, 20, 30, 40]]
+    two = '[{"bbox_2d": [1, 2, 3, 4], "label": "car"}, {"bbox_2d": [5, 6, 7, 8], "label": "van"}]'
+    assert parse_boxes(two) == [[1, 2, 3, 4], [5, 6, 7, 8]]
+
+
 def test_no_box():
     assert parse_boxes("I cannot find it.") == []
     assert parse_boxes(None) == []
