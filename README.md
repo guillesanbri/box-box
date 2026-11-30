@@ -20,7 +20,28 @@ Image + text input -> exactly one box.
 
 - Data: DIOR-RSVG (see [Data](#Data)).
 - Output: one box.
-- Metrics: Acc@0.5 (share of answers with IoU >= 0.5), mean IoU, both overall and per target size (small / medium / large, see [Data](#Data)).
+- Metrics, overall and per target size (small / medium / large, see [Data](#Data)):
+  - **Acc@0.5**: share of answers with IoU >= 0.5
+  - **mAcc**: accuracy averaged over the IoU thresholds 0.50, 0.55, ..., 0.95; rewards tight boxes, not just the right object.
+  - Complementary, for error analysis:
+    - **Mean IoU**: with failed answer counting as 0.
+    - **Center distance**: distance between the predicted and label box centers, as a fraction of the image diagonal; mean over the answers that have a box. 
+
+
+# Methodology
+ 
+## Baselines
+
+Zero-shot prompts, see [the agent environment](#agent-environment) for the multi-turn harness details.
+
+1. Qwen3.5-2B zero-shot, no tools, thinking off
+2. Qwen3.5-2B zero-shot, no tools, thinking on
+3. Qwen3.5-2B zero-shot, multi-turn tool usage, thinking off
+4. Qwen3.5-2B zero-shot, multi-turn tool usage, thinking on
+5. Teacher zero-shot, no tools, thinking off
+6. Teacher zero-shot, no tools, thinking on
+7. Teacher zero-shot, multi-turn tool usage, thinking off
+8. Teacher zero-shot, multi-turn tool usage, thinking on
 
 # Data
 
