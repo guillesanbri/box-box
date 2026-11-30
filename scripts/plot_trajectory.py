@@ -47,7 +47,8 @@ def turn_lines(record):
             lines.append(f"Turn {k} thinking: {shorten(turn['reasoning'], THINKING_CHARS)}")
         if turn["content"]:
             lines.append(f"Turn {k} says: {shorten(turn['content'], 250)}")
-        for call, result in zip(turn["tool_calls"], turn["tool_results"]):
+        for i, call in enumerate(turn["tool_calls"]):
+            result = turn["tool_results"][i] if i < len(turn["tool_results"]) else "(ends the episode)"
             lines.append(f"Turn {k} calls {call['name']}({call['arguments']}) → {result}")
         if turn["finish_reason"] == "length":
             lines.append(f"Turn {k}: hit the token limit")

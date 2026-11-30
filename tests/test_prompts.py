@@ -17,14 +17,13 @@ def test_aerialvg_prompt_names_the_main_object():
 
 
 def test_dior_agent_prompt_unchanged():
-    # the DIOR zoom baselines were run with exactly this prompt
+    # the agent prompt with the answer tool
     assert agent.prompt_for({"dataset": "dior_rsvg", "expression": "The ship in the middle"}) == (
         'Locate "The ship in the middle" in the image. '
         "Before answering, you can use the zoom tool to look at a region in more detail. "
         "Every image you see is a view: view 0 is the full image, and each zoom returns a new view. "
         "You can zoom at most 2 times. "
-        'Output the final bounding box in JSON format: [{"bbox_2d": [x1, y1, x2, y2], "view": <view number>, "label": "..."}], '
-        "with the coordinates relative to that view."
+        "Give your final answer with the answer tool, in the coordinates of one view."
     )
 
 
