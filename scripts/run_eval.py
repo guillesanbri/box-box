@@ -1,4 +1,4 @@
-"""Run a grounding evaluation against an OpenAI-compatible server.
+"""Run a referring expression comprehension (REC) evaluation against an OpenAI-compatible server.
 
 --tools none: single turn, no tools (boxbox/single_turn.py)
 --tools zoom: multi-turn episode with the zoom tool (boxbox/agent.py)

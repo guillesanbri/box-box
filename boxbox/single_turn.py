@@ -1,4 +1,4 @@
-"""Single-turn grounding: one image, one question, one answer. No tools."""
+"""Single-turn REC: one image, one referring expression, one answer. No tools."""
 
 import time
 

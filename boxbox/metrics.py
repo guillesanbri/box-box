@@ -1,6 +1,6 @@
 """Aggregate metrics over the records of a run.
 
-Headline: Acc@0.5 and mAcc. Error analysis: mean IoU and center distance.
+Acc@0.5, mAcc, mean IoU and center distance.
 """
 
 import collections

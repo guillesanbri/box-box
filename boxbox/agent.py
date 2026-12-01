@@ -1,4 +1,4 @@
-"""Multi-turn grounding with tools (zoom, answer).
+"""Multi-turn REC with tools (zoom, answer).
 
 An episode: the model sees the full image (view 0) and the question. On each turn
 it calls a tool: zoom (returns a new view) or answer (ends the episode). Before the

@@ -2,7 +2,7 @@
 
 # TL;DR
 
-This project distills the visual grounding / detection abilities of a larger VLM into a smaller one by fine-tuning it on teacher thinking traces (SFT), and then training further with RLVR in a multi-turn agentic environment with tools (the model thinks -> zooms into regions of the image -> looks at the result -> thinks again -> answers with boxes).
+This project distills the referring expression comprehension (REC, a visual grounding task: find the object a text describes) and detection abilities of a larger VLM into a smaller one by fine-tuning it on teacher thinking traces (SFT), and then training further with RLVR in a multi-turn agentic environment with tools (the model thinks -> zooms into regions of the image -> looks at the result -> thinks again -> answers with boxes).
 
 # Goal
 
@@ -14,9 +14,9 @@ The goal is to explore a full post-training pipeline at small scale:
 
 # Task
 
-## v0: single-target grounding
+## v0: single-target REC
 
-Image + text input -> exactly one box.
+Image + referring expression (a text that describes one object) -> exactly one box.
 
 - Data: DIOR-RSVG (see [Data](#Data)).
 - Output: one box.
@@ -53,7 +53,9 @@ Zero-shot prompts, see [the agent environment](#agent-environment) for the multi
 
 # Data
 
-Aerial grounding -> Small objects seen from an unusual viewpoint, so the task is slightly off the distribution VLMs usually see + real value in zooming. Grounded queries refer to specific objects ("the vehicle next to the roundabout"), training a traditional object detector or an open vocab one wouldn't solve the problem.
+Aerial REC -> Small objects seen from an unusual viewpoint, so the task is slightly off the distribution VLMs usually see + real value in zooming. The expressions refer to specific objects ("the vehicle next to the roundabout"), training a traditional object detector or an open vocab one wouldn't solve the problem.
+
+Remote-sensing datasets call this task visual grounding (the VG in DIOR-RSVG and AerialVG).
 
 ## v0: DIOR-RSVG
  

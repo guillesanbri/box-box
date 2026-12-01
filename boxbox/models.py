@@ -27,9 +27,8 @@ SAMPLING = {
     "qwen/qwen3.8-flash": QWEN38,  # OpenRouter; no card of its own, same family as the 27B
 }
 
-# Models served through OpenRouter instead of our vLLM server. Thinking is switched with
-# OpenRouter's `reasoning` parameter, and only providers that don't store or train on
-# the requests are used.
+# Models served through OpenRouter instead of a vLLM server. Thinking is switched with
+# OpenRouter's `reasoning` parameter.
 OPENROUTER_MODELS = {"qwen/qwen3.8-flash"}
 
 MAX_TOKENS = {"thinking_off": 1024, "thinking_on": 8192}  # per assistant turn
