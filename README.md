@@ -87,3 +87,40 @@ uv run hf download LittleCollections/DIOR-RSVG --repo-type dataset --local-dir d
 uv run scripts/prepare_data.py   # writes splits/
 uv run pytest
 ```
+
+## v0 (candidate): AerialVG
+
+- Drone images (VisDrone frames, 1360x765 up to 2000x1500) with a caption per target: the target plus one or two reference objects and their relation, ~20 words ("A white sedan was parked in the parking lot. There was a white SUV above it and a silver SUV below it."). Exactly one target per caption. 47,234 captions over 4,895 images.
+- Targets are small relative to the image: median target side = 3.3% of the image side; by area (COCO thresholds) small 20%, medium 67%, large 13%.
+- Source: HF dataset `IPEC-COMMUNITY/AerialVG`. Only the annotations (`annotation/vg_{train,val,test}_odvg.jsonl`); images are read from VisDrone2019-DET, which holds every AerialVG image.
+- Item = one caption: image, caption, target box in pixels `[x1, y1, x2, y2]`, `target_phrase`, `references` (phrase, relation, box), VisDrone `group`. Item id = `<VisDrone image stem>_<k>`.
+- Splits (`splits/aerialvg/`, built by `scripts/prepare_aerialvg.py`, seed 0): our own split **by VisDrone group**, not the official one. A group (first part of the VisDrone file name) is a video or a set of photos of the same place, so all its images go to the same split. Largest groups first, each into the split furthest below its share of images (70/10/20).
+
+| Split | Groups | Images | Captions | Working subset |
+|---|---|---|---|---|
+| Train | 100 | 3,424 | 32,571 | `train_3k.jsonl` |
+| Val | 81 | 489 | 4,964 | `val_300.jsonl` |
+| Test | 89 | 979 | 9,190 | `test_1k.jsonl` |
+
+Working subsets: balanced by size (1/3 small, 1/3 medium, 1/3 large), **at most 2 captions per image** (images carry ~9.5 captions each and test has only 979 images, so one per image does not fit).
+
+### Checks
+
+- [x] Split leakage: the official splits are made by caption and share 2,936 of val's 2,946 images with train (train-test 2,956, val-test 1,896) and 200+ VisDrone groups between each pair, so we re-split by group. `tests/test_splits.py` checks no image or group is shared.
+- [x] Image sizes: 4,893 / 4,895 annotated sizes match the VisDrone images. The 2 mismatches are wrong in the annotation (AerialVG's own copies of those images match VisDrone), so their captions are dropped.
+- [x] Duplicates: 495 captions whose (image, caption) pair appears more than once with *different* target boxes (ambiguous) are dropped. 46,725 captions remain.
+- [x] Prompt: captions mention several objects, so the prompt names the main object (see [Single-turn evaluation](#single-turn-evaluation-no-tools)); otherwise models box all of them.
+
+### Reproducing
+
+```bash
+# VisDrone images (also used by RefDrone)
+uv run hf download myn0908/Visdrone2019DET --repo-type dataset --local-dir data/raw/visdrone
+(cd data/raw/visdrone && for z in *.zip; do unzip -q "$z"; done \
+  && mkdir VisDrone2019-DET-test-dev && mv images annotations VisDrone2019-DET-test-dev/)  # test-dev zip has no top folder
+# AerialVG annotations (gated: accept the terms on HF first)
+for s in train val test; do
+  HF_TOKEN=... uv run hf download IPEC-COMMUNITY/AerialVG annotation/vg_${s}_odvg.jsonl --repo-type dataset --local-dir data/raw/aerialvg
+done
+uv run scripts/prepare_aerialvg.py   # writes splits/aerialvg/
+```
