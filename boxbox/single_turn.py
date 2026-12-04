@@ -4,7 +4,7 @@ import time
 
 from boxbox.answers import grade
 from boxbox.data import image_to_data_url, load_image
-from boxbox.models import MAX_TOKENS, SAMPLING, chat, mode_name
+from boxbox.models import MAX_TOKENS, SAMPLING, chat, mode_name, request_seed
 
 # What to locate, per dataset. Shared by the single-turn and the tool (agent) prompts.
 # AerialVG captions describe the target and other objects around it; only the main one is the answer.
@@ -41,7 +41,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None):
     mode = mode_name(thinking)
     start = time.time()
     response = chat(client, model, build_messages(load_image(item), prompt_for(item)),
-                    thinking, seed, MAX_TOKENS[mode], reasoning_effort)
+                    thinking, request_seed(seed, item["id"]), MAX_TOKENS[mode], reasoning_effort)
     seconds = time.time() - start
 
     choice = response.choices[0]

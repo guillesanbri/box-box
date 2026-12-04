@@ -5,6 +5,8 @@ no vision-specific line; its "precise coding" (thinking) and "general" (non-thin
 settings are the same numbers, so all Qwen3.5 models share one table.
 """
 
+import hashlib
+
 QWEN35 = {
     "thinking_off": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0,
                      "presence_penalty": 1.5, "repetition_penalty": 1.0},
@@ -37,6 +39,16 @@ MAX_MODEL_LEN = 32768  # same as scripts/serve_vllm.sh: prompt + all turns must 
 
 def mode_name(thinking):
     return "thinking_on" if thinking else "thinking_off"
+
+
+def request_seed(seed, item_id, turn=0):
+    """The seed sent with one request: different for every item and turn of a run, the same when the run is repeated.
+
+    The server seeds each request's sampler with it, so one seed for the whole run would make
+    every item draw the same random numbers.
+    """
+    digest = hashlib.sha256(f"{seed}/{item_id}/{turn}".encode()).digest()
+    return int.from_bytes(digest[:4], "big") >> 1  # 31 bits: fits a signed 32-bit int
 
 
 def chat(client, model, messages, thinking, seed, max_tokens, reasoning_effort=None, tools=None, tool_choice=None):

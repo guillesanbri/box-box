@@ -13,7 +13,7 @@ import time
 
 from boxbox.answers import grade, grade_box, parse_view
 from boxbox.data import image_to_data_url, load_image
-from boxbox.models import MAX_MODEL_LEN, MAX_TOKENS, SAMPLING, chat, mode_name
+from boxbox.models import MAX_MODEL_LEN, MAX_TOKENS, SAMPLING, chat, mode_name, request_seed
 from boxbox.single_turn import task_sentence
 from boxbox import zoom
 from boxbox.zoom import ZOOM_TOOL, check_argument_names, crop_view, zoom_region
@@ -139,7 +139,8 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_th
         if max_tokens < 256:
             failure = "context_full"
             break
-        response = chat(client, model, messages, thinking, seed, max_tokens, reasoning_effort,
+        response = chat(client, model, messages, thinking, request_seed(seed, item["id"], turn_index),
+                        max_tokens, reasoning_effort,
                         tools=TOOLS, tool_choice="auto")
         choice = response.choices[0]
         message = choice.message
