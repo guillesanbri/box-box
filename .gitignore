@@ -10,3 +10,7 @@ __pycache__/
 *.pyc
 *.egg-info/
 .venv/
+
+# VSCode
+.vscode/
+.claude/
