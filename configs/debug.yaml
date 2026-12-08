@@ -1,0 +1,25 @@
+# Models
+teacher: "Qwen/Qwen3.8-27B"
+student: "Qwen/Qwen3.5-0.8B" # "Qwen/Qwen3.5-2B"
+
+# Training
+sft: "full_lm" # either "full_lm" or "lora"
+seed: 0
+epochs: 2
+train_bs: 1
+grad_accum_steps: 16 # sequences per optimizer step = train_bs * grad_accum_steps
+lr: 1.0e-5 # peak lr, after the warmup; cosine decay to 0 at the end
+warmup_steps: 10 # optimizer steps
+weight_decay: 0.0
+grad_clip: 1.0
+val_bs: 1
+val_every: 50 # optimizer steps (also at the start and at the end)
+
+# Data
+# paths are relative to the project directory
+train_traces: "runs/aerialvg_train_3k/"
+train_completion_tokens_cap: 2000
+train_total_tokens_cap: 4000
+val_traces: "runs/aerialvg_val_300/"
+val_completion_tokens_cap: 2000
+val_total_tokens_cap: 4000

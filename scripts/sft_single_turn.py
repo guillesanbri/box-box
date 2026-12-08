@@ -1,0 +1,258 @@
+"""Fine-tune a model using traces from a single-pass run of a bigger model.
+
+Usage:
+  uv run scripts/sft_single_turn.py --config configs/debug.yaml
+
+Writes to runs/sft/<config name>_<date-time>/:
+  config.yaml    a copy of the config
+  metrics.jsonl  one line per optimizer step (train loss, lr, grad norm, ...)
+                 and one per validation (val loss)
+  checkpoint/    the model and processor at the end of training
+
+TODO: profile and improve the speed
+TODO: control how often checkpoints are saved (e.g. save_every), not only at the
+      end. In the cloud we want to copy intermediate checkpoints out and evaluate
+      them with vLLM, to follow the eval metrics over the training run.
+TODO: look into the grad clipping value. With grad_clip 1.0 the grad norm is ~5,
+      so every step is clipped; a higher value (e.g. ~10) would only catch spikes.
+"""
+
+import argparse
+import json
+import math
+import shutil
+import time
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+import yaml
+from transformers import AutoProcessor, AutoModelForImageTextToText
+
+from boxbox.sft.data import (
+    load_valid_single_pass_traces,
+    SinglePassDataloader,
+    SinglePassDataset,
+    collate,
+)
+
+
+def trained_tokens(labels):
+    """Number of tokens the loss is computed on.
+
+    Position t predicts token t + 1, so the targets are labels[:, 1:].
+    """
+    return (labels[:, 1:] != -100).sum().item()
+
+
+def summed_loss(model, inputs, labels):
+    """Sum of the cross-entropy over the trained tokens of a batch.
+
+    The logits are computed only at the trained positions. Logits for
+    every position of a long sequence take several GiB.
+    """
+    with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+        output = model.model(**inputs)  # output.last_hidden_state -> B, T, H
+        mask = labels[:, 1:] != -100
+        selected_hs = output.last_hidden_state[:, :-1][mask]  # N, H
+        targets = labels[:, 1:][mask]  # N
+        logits = model.lm_head(selected_hs)  # N, Vocab
+        return F.cross_entropy(logits, targets, reduction="sum")
+
+
+def lr_at(step, cfg, total_steps):
+    """Linear warmup from 0 to cfg["lr"] over cfg["warmup_steps"] steps, then cosine decay to 0."""
+    if step < cfg["warmup_steps"]:
+        return cfg["lr"] * (step + 1) / cfg["warmup_steps"]
+    progress = (step - cfg["warmup_steps"]) / (total_steps - cfg["warmup_steps"])
+    return cfg["lr"] * 0.5 * (1 + math.cos(math.pi * progress))
+
+
+@torch.inference_mode()
+def validation_loss(model, dataset, bs, device):
+    """Mean cross-entropy per trained token over the whole dataset, in order.
+
+    Per token (not per sequence), the same normalization as the training loss.
+    """
+    model.eval()
+    loss_sum = 0.0
+    n_tokens = 0
+    for start in range(0, len(dataset), bs):
+        batch = [dataset[i] for i in range(start, min(start + bs, len(dataset)))]
+        inputs, labels = collate(batch, dataset.pad_token_id)
+        inputs = {k: v.to(device) for k, v in inputs.items()}
+        labels = labels.to(device)
+        loss_sum += summed_loss(model, inputs, labels).item()
+        n_tokens += trained_tokens(labels)
+    model.train()
+    return loss_sum / n_tokens
+
+
+def main(config_yaml: Path):
+
+    # load config file
+    with open(config_yaml) as fo:
+        cfg = yaml.safe_load(fo)
+
+    # TODO: Log the config to wandb
+    print(cfg)
+
+    torch.manual_seed(cfg["seed"])
+
+    device = "cuda"
+    assert torch.cuda.is_available(), "CUDA is not available in the machine."
+
+    # load the model in FP32 when doing Full LM FT, BF16 for LoRA
+    assert cfg["sft"] in ["full_lm", "lora"], "train regime must be full_lm or lora"
+    if cfg["sft"] == "lora":
+        raise NotImplementedError("LoRA is not implemented yet.")
+    load_dtype = torch.float32 if cfg["sft"] == "full_lm" else torch.bfloat16
+    model = AutoModelForImageTextToText.from_pretrained(
+        cfg["student"], dtype=load_dtype, device_map=device
+    )
+    processor = AutoProcessor.from_pretrained(cfg["student"])
+
+    # output folder (one per run)
+    project_dir = Path(__file__).resolve().parent.parent
+    run_name = f"{config_yaml.stem}_{time.strftime('%Y%m%d-%H%M%S')}"
+    out_dir = project_dir / "runs" / "sft" / run_name
+    out_dir.mkdir(parents=True)
+    shutil.copy(config_yaml, out_dir / "config.yaml")
+    metrics_file = open(out_dir / "metrics.jsonl", "w")
+    print(f"Writing to {out_dir}")
+
+    def log(record):
+        """Print a record and append it to metrics.jsonl."""
+        print(" | ".join(f"{k}: {v}" for k, v in record.items()), flush=True)
+        metrics_file.write(json.dumps(record) + "\n")
+        metrics_file.flush()
+
+    # load traces, create datasets and dataloaders
+    train_traces = load_valid_single_pass_traces(
+        data_dir=project_dir / cfg["train_traces"],
+        teacher=cfg["teacher"],
+        completion_len_cap=cfg["train_completion_tokens_cap"],
+        total_len_cap=cfg["train_total_tokens_cap"],
+    )
+    train_ds = SinglePassDataset(train_traces, processor)
+    train_dl = SinglePassDataloader(
+        train_ds, bs=cfg["train_bs"], collate_fn=collate, shuffle=True, seed=cfg["seed"]
+    )
+
+    val_traces = load_valid_single_pass_traces(
+        data_dir=project_dir / cfg["val_traces"],
+        teacher=cfg["teacher"],
+        completion_len_cap=cfg["val_completion_tokens_cap"],
+        total_len_cap=cfg["val_total_tokens_cap"],
+    )
+    val_ds = SinglePassDataset(val_traces, processor)
+
+    # Prepare model for training
+    model.train()
+    # TODO: for LoRA -> gradient_checkpointing_kwargs={"use_reentrant": False} ?
+    model.activation_checkpointing_enable()  # enable grad checkpoints
+    model.config.use_cache = False  # disable KV cache during training
+    model.model.visual.requires_grad_(False)  # freeze the image backbone
+
+    # optimize only the trainable parameters.
+    # no weight decay on 1-D tensors (norm weights, biases, A_log, dt_bias)
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    n_trainable = sum(p.numel() for p in trainable)
+    n_total = sum(p.numel() for p in model.parameters())
+    print(f"Trainable params: {n_trainable / 1e6:.1f}M / {n_total / 1e6:.1f}M")
+    optim = torch.optim.AdamW(
+        [
+            {
+                "params": [p for p in trainable if p.ndim >= 2],
+                "weight_decay": cfg["weight_decay"],
+            },
+            {"params": [p for p in trainable if p.ndim < 2], "weight_decay": 0.0},
+        ],
+        lr=cfg["lr"],
+    )
+
+    # one optimizer step = grad_accum_steps micro-batches of train_bs sequences.
+    # The run is counted in optimizer steps; an epoch boundary can fall inside a step.
+    accum = cfg["grad_accum_steps"]
+    total_steps = cfg["epochs"] * train_dl.steps_per_epoch // accum
+    print(
+        f"{len(train_ds)} train traces, {len(val_ds)} val traces. "
+        f"{cfg['train_bs'] * accum} sequences per step, {total_steps} steps "
+        f"({cfg['epochs']} epochs)."
+    )
+
+    log(
+        {
+            "step": 0,
+            "epoch": 0.0,
+            "val_loss": round(validation_loss(model, val_ds, cfg["val_bs"], device), 4),
+        }
+    )
+
+    for step in range(total_steps):
+
+        start = time.time()
+        lr = lr_at(step, cfg, total_steps)
+        for group in optim.param_groups:
+            group["lr"] = lr
+
+        # Get all the micro-batches of the step first. The loss is the mean over
+        # every trained token of the step, so we need the token count of the whole
+        # step before the first backward.
+        micro_batches = [train_dl.get_batch() for _ in range(accum)]
+        n_tokens = sum(trained_tokens(labels) for _, labels in micro_batches)
+
+        optim.zero_grad()  # restart grads
+        loss_sum = 0.0
+        for inputs, labels in micro_batches:
+            inputs = {k: v.to(device) for k, v in inputs.items()}
+            labels = labels.to(device)
+            loss = summed_loss(model, inputs, labels) / n_tokens
+            loss.backward()  # gradients add up over the micro-batches
+            loss_sum += loss.item()
+
+        # clip_grad_norm_ returns the norm before clipping
+        grad_norm = torch.nn.utils.clip_grad_norm_(trainable, cfg["grad_clip"])
+        optim.step()
+
+        seconds = time.time() - start
+        epoch = train_dl.epoch + train_dl.current_index / len(train_ds)
+        # TODO: Log to wandb
+        log(
+            {
+                "step": step + 1,
+                "epoch": round(epoch, 3),
+                "loss": round(loss_sum, 4),
+                "lr": f"{lr:.2e}",
+                "grad_norm": round(grad_norm.item(), 3),
+                "tokens": n_tokens,
+                "seconds": round(seconds, 1),
+                "tokens_per_s": round(n_tokens / seconds),
+                "peak_mem_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
+            }
+        )
+
+        if (step + 1) % cfg["val_every"] == 0 or step + 1 == total_steps:
+            val_loss = validation_loss(model, val_ds, cfg["val_bs"], device)
+            log(
+                {
+                    "step": step + 1,
+                    "epoch": round(epoch, 3),
+                    "val_loss": round(val_loss, 4),
+                }
+            )
+
+    # The weights are saved in the training dtype (fp32 for full_lm)
+    model.save_pretrained(out_dir / "checkpoint")
+    processor.save_pretrained(out_dir / "checkpoint")
+    metrics_file.close()
+    print(f"Saved the checkpoint to {out_dir / 'checkpoint'}")
+
+
+if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", type=Path, required=True, metavar="YAML_FILE")
+    args = parser.parse_args()
+
+    main(config_yaml=args.config)

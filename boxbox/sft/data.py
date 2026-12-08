@@ -1,0 +1,221 @@
+"""Data-related utils for SFT."""
+
+import json
+import random
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+
+from boxbox.data import load_image
+
+
+def load_valid_single_pass_traces(
+    data_dir: Path,
+    teacher: str,
+    completion_len_cap: int = -1,
+    total_len_cap: int = -1,
+    iou_thr: float = 0.5,
+):
+    """
+    Loads all valid single passes traces for a teacher model and a split.
+    Valid traces are those where there is a valid output bbox with iou >= iou_thr.
+
+    Args:
+        data_dir: Path to the directory holding the relevant traces jsonl files.
+        teacher: HF-style name of the teacher. i.e. "Qwen/Qwen3.8-27B".
+        completion_len_cap: Max completion tokens in the valid traces.
+                            Mainly used for trace quality purposes. Defaults to -1 (disabled).
+        total_len_cap: Max total tokens (prompt + completion) in the valid traces.
+                       Mainly used for memory limiting purposes. Defaults to -1 (disabled).
+                       Both caps use the teacher's token counts from the records. The
+                       student's sequences are ~42 tokens shorter (the teacher's template
+                       adds a 43-token system prompt; the student's adds the closing
+                       <|im_end|> to the completion), so the caps are slightly conservative.
+        iou_thr: Threshold to consider a model detection as valid. Defaults to 0.5.
+
+    Returns:
+        Return a list of dictionaries containing valid traces from a single-pass
+        run.
+    """
+    valid_traces = []
+    teacher = teacher.lower().split("/")[-1]
+    files = sorted(data_dir.rglob(f"{teacher}_single_thinking-on*.jsonl"))
+    for f in files:
+        print(f)
+        with open(f) as fo:
+            responses = [json.loads(l) for l in fo.readlines()]
+            for response in responses:
+                # TODO: maybe interesting to filter better boxes (i.e. higher iou)
+                under_completion_budget = (
+                    completion_len_cap == -1
+                    or response.get("completion_tokens", float("inf"))
+                    <= completion_len_cap
+                )
+                under_total_budget = (
+                    total_len_cap == -1
+                    or (
+                        response.get("prompt_tokens", float("inf"))
+                        + response.get("completion_tokens", float("inf"))
+                    )
+                    <= total_len_cap
+                )
+                if (
+                    response.get("iou", 0.0) >= iou_thr
+                    and under_completion_budget
+                    and under_total_budget
+                ):
+                    valid_traces.append(response)
+    print(f"[{data_dir.name}] Num. of valid traces: {len(valid_traces)}")
+    # print(f"[{split}] Num. of unique images: {len(set(t["image"] for t in valid_traces))}")
+    return valid_traces
+
+
+class SinglePassDataset:
+
+    def __init__(self, traces, processor):
+        self.traces = traces
+        self.num_traces = len(traces)
+        self.processor = processor
+        self.pad_token_id = processor.tokenizer.pad_token_id
+
+    def __len__(self):
+        return self.num_traces
+
+    def __getitem__(self, index):
+        trace = self.traces[index]
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image"},
+                    {"type": "text", "text": trace["prompt"]},
+                ],
+            },
+            {
+                "role": "assistant",
+                "reasoning_content": trace["reasoning"],
+                "content": trace["content"],
+            },
+        ]
+
+        # apply_chat_template with tokenize=False returns text
+        # the text we have to mask during SFT
+        rendered_prompt_only = self.processor.apply_chat_template(
+            [messages[0]], add_generation_prompt=True, enable_thinking=True
+        )
+        # the text we pass to the model
+        rendered_text = self.processor.apply_chat_template(messages)
+
+        img = load_image(trace)
+
+        # the tokens get placeholder tokens for what will be image tokens
+        # which are embedded with a ViT and not the text embedding layer.
+        batch_features_prompt_for_mask = self.processor(
+            text=rendered_prompt_only,
+            images=[img],
+            return_tensors="pt",
+        )
+        batch_features = self.processor(
+            text=rendered_text, images=[img], return_tensors="pt"
+        )
+
+        features = {
+            k: (v[0] if k not in ("pixel_values", "image_grid_thw") else v)
+            for k, v in batch_features.items()
+        }
+
+        # build the labels: prompt and image tokens shouldn't be learned
+        labels = features["input_ids"].clone()
+        input_ids = features["input_ids"]
+        input_ids_to_mask = batch_features_prompt_for_mask["input_ids"][0]
+
+        num_masked_toks = len(input_ids_to_mask)
+        assert torch.equal(
+            input_ids_to_mask,
+            input_ids[:num_masked_toks],
+        ), "mismatch in the tokens to be masked."
+        labels[:num_masked_toks] = -100
+
+        return features, labels
+
+
+def collate(input_list, pad_token_id):
+
+    batch_input_ids = []
+    batch_attention_mask = []
+    batch_mm_token_type_ids = []
+    batch_labels = []
+    batch_pixel_values = []
+    batch_image_grid_thw = []
+
+    max_len = max(f_l[0]["input_ids"].shape[0] for f_l in input_list)
+
+    # iterate over (features, labels)
+    for fs, ls in input_list:
+        to_pad_right = (0, max_len - len(fs["input_ids"]))
+
+        padded_in_ids = F.pad(fs["input_ids"], to_pad_right, value=pad_token_id)
+        batch_input_ids.append(padded_in_ids)
+
+        padded_ls = F.pad(ls, to_pad_right, value=-100)
+        batch_labels.append(padded_ls)
+
+        padded_am = F.pad(fs["attention_mask"], to_pad_right, value=0)
+        batch_attention_mask.append(padded_am)
+
+        padded_mmttids = F.pad(fs["mm_token_type_ids"], to_pad_right, value=0)
+        batch_mm_token_type_ids.append(padded_mmttids)
+
+        batch_pixel_values.append(fs["pixel_values"])
+        batch_image_grid_thw.append(fs["image_grid_thw"])
+
+    return {
+        "input_ids": torch.stack(batch_input_ids, dim=0),
+        "attention_mask": torch.stack(batch_attention_mask, dim=0),
+        "mm_token_type_ids": torch.stack(batch_mm_token_type_ids, dim=0),
+        "pixel_values": torch.cat(batch_pixel_values, dim=0),
+        "image_grid_thw": torch.cat(batch_image_grid_thw, dim=0),
+    }, torch.stack(batch_labels, dim=0)
+
+
+# TODO: Add distributed dataloaders
+class SinglePassDataloader:
+    """
+    Stateful dataloader: get_batch() returns the next batch and moves forward.
+    When the remaining items can't fill a batch, they are dropped and a new
+    epoch starts. With shuffle=True, each epoch visits the items in a new
+    random order, seeded with the string "{seed}-{epoch}".
+    """
+
+    def __init__(self, dataset, bs, collate_fn, shuffle=False, seed=0):
+        self.dataset = dataset
+        self.bs = bs
+        self.collate_fn = collate_fn
+        self.shuffle = shuffle
+        self.seed = seed
+        self.current_index = 0
+        self.epoch = 0
+        self.steps_per_epoch = len(dataset) // bs
+        self.update_order()
+
+    def update_order(self):
+        """Set the order in which the dataset items are visited in self.epoch."""
+        self.order = list(range(len(self.dataset)))
+        if self.shuffle:
+            random.Random(f"{self.seed}-{self.epoch}").shuffle(self.order)
+
+    def get_batch(self):
+        features_labels = [
+            self.dataset[self.order[i]]
+            for i in range(self.current_index, self.current_index + self.bs)
+        ]
+
+        self.current_index += self.bs
+
+        if self.current_index + self.bs > len(self.dataset):
+            self.current_index = 0
+            self.epoch += 1
+            self.update_order()
+
+        return self.collate_fn(features_labels, self.dataset.pad_token_id)
