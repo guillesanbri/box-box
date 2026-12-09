@@ -230,6 +230,7 @@ def main(config_yaml: Path, profile: bool):
             {"params": [p for p in trainable if p.ndim < 2], "weight_decay": 0.0},
         ],
         lr=cfg["lr"],
+        fused=True,
     )
 
     # one optimizer step = grad_accum_steps micro-batches of train_bs sequences.
