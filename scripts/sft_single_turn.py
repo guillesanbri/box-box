@@ -48,6 +48,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 import transformers
+from torch.utils.checkpoint import checkpoint
 import yaml
 from transformers import AutoProcessor, AutoModelForImageTextToText
 from transformers.modeling_outputs import BaseModelOutputWithPooling
@@ -76,11 +77,12 @@ def trained_tokens(labels):
     return (labels[:, 1:] != -100).sum().item()
 
 
-def summed_loss(model, inputs, labels):
+def summed_loss(model, inputs, labels, chunk_tokens=0):
     """Sum of the cross-entropy over the trained tokens of a batch.
 
     The logits are computed only at the trained positions. Logits for
-    every position of a long sequence take several GiB.
+    every position of a long sequence take several GiB. With chunk_tokens > 0,
+    they are computed in chunks of that many tokens (less memory, more compute).
     """
     inputs = dict(inputs)
     # The batches are padded on the right, and the model is causal: a real
@@ -99,8 +101,27 @@ def summed_loss(model, inputs, labels):
         mask = labels[:, 1:] != -100
         selected_hs = output.last_hidden_state[:, :-1][mask]  # N, H
         targets = labels[:, 1:][mask]  # N
-        logits = model.lm_head(selected_hs)  # N, Vocab
-        return F.cross_entropy(logits, targets, reduction="sum")
+        if chunk_tokens == 0:
+            return chunk_loss(model.lm_head, selected_hs, targets)
+        # In chunks of tokens, each chunk checkpointed: the backward recomputes one
+        # chunk's logits at a time instead of keeping all of them from the forward.
+        loss = 0.0
+        for start in range(0, len(targets), chunk_tokens):
+            end = start + chunk_tokens
+            loss = loss + checkpoint(
+                chunk_loss,
+                model.lm_head,
+                selected_hs[start:end],
+                targets[start:end],
+                use_reentrant=False,
+            )
+        return loss
+
+
+def chunk_loss(lm_head, hidden_states, targets):
+    """Sum of the cross-entropy of a chunk of tokens."""
+    logits = lm_head(hidden_states)  # N, Vocab
+    return F.cross_entropy(logits, targets, reduction="sum")
 
 
 def lr_at(step, cfg, total_steps):
@@ -112,7 +133,7 @@ def lr_at(step, cfg, total_steps):
 
 
 @torch.inference_mode()
-def validation_loss(model, dataset, bs, device):
+def validation_loss(model, dataset, bs, device, chunk_tokens=0):
     """Mean cross-entropy per trained token over the whole dataset, in order.
 
     Per token (not per sequence), the same normalization as the training loss.
@@ -125,7 +146,7 @@ def validation_loss(model, dataset, bs, device):
         inputs, labels = collate(batch, dataset.pad_token_id)
         inputs = {k: v.to(device) for k, v in inputs.items()}
         labels = labels.to(device)
-        loss_sum += summed_loss(model, inputs, labels).item()
+        loss_sum += summed_loss(model, inputs, labels, chunk_tokens).item()
         n_tokens += trained_tokens(labels)
     model.train()
     return loss_sum / n_tokens
@@ -218,7 +239,7 @@ def main(config_yaml: Path, profile: bool):
     # Prepare model for training
     model.train()
     # TODO: for LoRA -> gradient_checkpointing_kwargs={"use_reentrant": False} ?
-    # every_n_layers also counts the ViT's blocks. The frozen ViT keeps no 
+    # every_n_layers also counts the ViT's blocks. The frozen ViT keeps no
     # activations for the backward, so checkpointing changes nothing.
     every_n_layers = cfg["activation_checkpointing_every_n_layers"]
     if every_n_layers > 0:
@@ -275,7 +296,10 @@ def main(config_yaml: Path, profile: bool):
                 "step": 0,
                 "epoch": 0.0,
                 "val_loss": round(
-                    validation_loss(model, val_ds, cfg["val_bs"], device), 4
+                    validation_loss(
+                        model, val_ds, cfg["val_bs"], device, cfg["loss_chunk_tokens"]
+                    ),
+                    4,
                 ),
             }
         )
@@ -297,7 +321,9 @@ def main(config_yaml: Path, profile: bool):
         micro_batches = [train_batches.get_batch() for _ in range(accum)]
         n_tokens = sum(trained_tokens(labels) for _, labels in micro_batches)
         # share of the positions that are padding (computed, then thrown away)
-        n_positions = sum(inputs["attention_mask"].numel() for inputs, _ in micro_batches)
+        n_positions = sum(
+            inputs["attention_mask"].numel() for inputs, _ in micro_batches
+        )
         n_padding = n_positions - sum(
             inputs["attention_mask"].sum().item() for inputs, _ in micro_batches
         )
@@ -308,7 +334,9 @@ def main(config_yaml: Path, profile: bool):
         for inputs, labels in micro_batches:
             inputs = {k: v.to(device) for k, v in inputs.items()}
             labels = labels.to(device)
-            loss = summed_loss(model, inputs, labels) / n_tokens
+            loss = (
+                summed_loss(model, inputs, labels, cfg["loss_chunk_tokens"]) / n_tokens
+            )
             loss.backward()  # gradients add up over the micro-batches
             loss_sum += loss.item()
 
@@ -345,7 +373,9 @@ def main(config_yaml: Path, profile: bool):
             continue  # no validation while profiling
 
         if (step + 1) % cfg["val_every"] == 0 or step + 1 == total_steps:
-            val_loss = validation_loss(model, val_ds, cfg["val_bs"], device)
+            val_loss = validation_loss(
+                model, val_ds, cfg["val_bs"], device, cfg["loss_chunk_tokens"]
+            )
             log(
                 {
                     "step": step + 1,
