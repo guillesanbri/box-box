@@ -9,7 +9,23 @@ Writes to runs/sft/<config name>_<date-time>/:
                  and one per validation (val loss)
   checkpoint/    the model and processor at the end of training
 
-TODO: profile and improve the speed
+Speed measurement (same config, so the same first steps and data every time):
+  uv run scripts/sft_single_turn.py --config configs/debug.yaml --profile
+
+  Runs PROFILE_WARMUP_STEPS + PROFILE_TIMED_STEPS + PROFILE_TRACED_STEPS optimizer
+  steps, without validation or checkpoint, and writes to
+  runs/profiling/<config name>_<date-time>_<commit>/:
+    metrics.jsonl          one line per step, as in training
+    trace.json.gz          torch.profiler trace of the traced steps (open in ui.perfetto.dev)
+    ops_by_gpu_time.txt    operators sorted by GPU time, over the traced steps
+    ops_by_cpu_time.txt    operators sorted by CPU time, over the traced steps
+    summary.json           speed over the timed steps, versions, commit
+
+  CPU flamegraph of the same run (py-spy samples the Python stacks from outside):
+    uvx py-spy record -o flame.svg -- .venv/bin/python scripts/sft_single_turn.py \
+        --config configs/debug.yaml --profile
+
+TODO: improve the speed (list in TODO.md)
 TODO: control how often checkpoints are saved (e.g. save_every), not only at the
       end. In the cloud we want to copy intermediate checkpoints out and evaluate
       them with vLLM, to follow the eval metrics over the training run.
@@ -26,6 +42,7 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
+import transformers
 import yaml
 from transformers import AutoProcessor, AutoModelForImageTextToText
 
@@ -35,6 +52,12 @@ from boxbox.sft.data import (
     SinglePassDataset,
     collate,
 )
+from boxbox.sft.profiling import git_commit, gpu_busy_seconds
+
+# --profile: skip the first steps and the traced steps.
+PROFILE_WARMUP_STEPS = 3
+PROFILE_TIMED_STEPS = 15
+PROFILE_TRACED_STEPS = 1  # one step of the debug config is a ~370 MB trace
 
 
 def trained_tokens(labels):
@@ -88,7 +111,7 @@ def validation_loss(model, dataset, bs, device):
     return loss_sum / n_tokens
 
 
-def main(config_yaml: Path):
+def main(config_yaml: Path, profile: bool):
 
     # load config file
     with open(config_yaml) as fo:
@@ -115,7 +138,11 @@ def main(config_yaml: Path):
     # output folder (one per run)
     project_dir = Path(__file__).resolve().parent.parent
     run_name = f"{config_yaml.stem}_{time.strftime('%Y%m%d-%H%M%S')}"
-    out_dir = project_dir / "runs" / "sft" / run_name
+    if profile:
+        commit = git_commit(project_dir)
+        out_dir = project_dir / "runs" / "profiling" / f"{run_name}_{commit}"
+    else:
+        out_dir = project_dir / "runs" / "sft" / run_name
     out_dir.mkdir(parents=True)
     shutil.copy(config_yaml, out_dir / "config.yaml")
     metrics_file = open(out_dir / "metrics.jsonl", "w")
@@ -181,15 +208,33 @@ def main(config_yaml: Path):
         f"({cfg['epochs']} epochs)."
     )
 
-    log(
-        {
-            "step": 0,
-            "epoch": 0.0,
-            "val_loss": round(validation_loss(model, val_ds, cfg["val_bs"], device), 4),
-        }
-    )
+    if profile:
+        total_steps = PROFILE_WARMUP_STEPS + PROFILE_TIMED_STEPS + PROFILE_TRACED_STEPS
+        first_traced_step = PROFILE_WARMUP_STEPS + PROFILE_TIMED_STEPS
+        print(f"Profiling: {total_steps} steps, no validation, no checkpoint.")
+        profiler = torch.profiler.profile(
+            activities=[
+                torch.profiler.ProfilerActivity.CPU,
+                torch.profiler.ProfilerActivity.CUDA,
+            ]
+        )
+        timed_records = []
+        traced_seconds = 0.0
+    else:
+        log(
+            {
+                "step": 0,
+                "epoch": 0.0,
+                "val_loss": round(
+                    validation_loss(model, val_ds, cfg["val_bs"], device), 4
+                ),
+            }
+        )
 
     for step in range(total_steps):
+
+        if profile and step == first_traced_step:
+            profiler.start()
 
         start = time.time()
         lr = lr_at(step, cfg, total_steps)
@@ -201,6 +246,7 @@ def main(config_yaml: Path):
         # step before the first backward.
         micro_batches = [train_dl.get_batch() for _ in range(accum)]
         n_tokens = sum(trained_tokens(labels) for _, labels in micro_batches)
+        data_seconds = time.time() - start
 
         optim.zero_grad()  # restart grads
         loss_sum = 0.0
@@ -215,22 +261,32 @@ def main(config_yaml: Path):
         grad_norm = torch.nn.utils.clip_grad_norm_(trainable, cfg["grad_clip"])
         optim.step()
 
+        # CUDA runs asynchronously: wait for the GPU so the step time includes
+        # the optimizer step's GPU work.
+        torch.cuda.synchronize()
         seconds = time.time() - start
         epoch = train_dl.epoch + train_dl.current_index / len(train_ds)
+        record = {
+            "step": step + 1,
+            "epoch": round(epoch, 3),
+            "loss": round(loss_sum, 4),
+            "lr": f"{lr:.2e}",
+            "grad_norm": round(grad_norm.item(), 3),
+            "tokens": n_tokens,
+            "seconds": round(seconds, 2),
+            "data_seconds": round(data_seconds, 2),
+            "tokens_per_s": round(n_tokens / seconds),
+            "peak_mem_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
+        }
         # TODO: Log to wandb
-        log(
-            {
-                "step": step + 1,
-                "epoch": round(epoch, 3),
-                "loss": round(loss_sum, 4),
-                "lr": f"{lr:.2e}",
-                "grad_norm": round(grad_norm.item(), 3),
-                "tokens": n_tokens,
-                "seconds": round(seconds, 1),
-                "tokens_per_s": round(n_tokens / seconds),
-                "peak_mem_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
-            }
-        )
+        log(record)
+
+        if profile:
+            if PROFILE_WARMUP_STEPS <= step < first_traced_step:
+                timed_records.append(record)
+            elif step >= first_traced_step:
+                traced_seconds += seconds
+            continue  # no validation while profiling
 
         if (step + 1) % cfg["val_every"] == 0 or step + 1 == total_steps:
             val_loss = validation_loss(model, val_ds, cfg["val_bs"], device)
@@ -241,6 +297,42 @@ def main(config_yaml: Path):
                     "val_loss": round(val_loss, 4),
                 }
             )
+
+    if profile:
+        profiler.stop()
+        metrics_file.close()
+        # a path ending in .gz is written gzipped
+        profiler.export_chrome_trace(str(out_dir / "trace.json.gz"))
+        for sort_by, name in [
+            ("self_cuda_time_total", "ops_by_gpu_time.txt"),
+            ("self_cpu_time_total", "ops_by_cpu_time.txt"),
+        ]:
+            table = profiler.key_averages().table(sort_by=sort_by, row_limit=50)
+            (out_dir / name).write_text(table)
+
+        seconds = sum(r["seconds"] for r in timed_records)
+        summary = {
+            "commit": commit,
+            "config": config_yaml.name,
+            "gpu": torch.cuda.get_device_name(),
+            "torch": torch.__version__,
+            "transformers": transformers.__version__,
+            "timed_steps": [timed_records[0]["step"], timed_records[-1]["step"]],
+            "seconds_per_step": round(seconds / len(timed_records), 3),
+            "data_seconds_per_step": round(
+                sum(r["data_seconds"] for r in timed_records) / len(timed_records), 3
+            ),
+            "tokens_per_s": round(sum(r["tokens"] for r in timed_records) / seconds),
+            "peak_mem_gib": timed_records[-1]["peak_mem_gib"],
+            # share of the traced steps' time in which the GPU was working
+            # (the profiler adds some CPU overhead, so this is a lower bound)
+            "traced_gpu_busy_fraction": round(
+                gpu_busy_seconds(profiler) / traced_seconds, 3
+            ),
+        }
+        (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        print(json.dumps(summary, indent=2))
+        return
 
     # The weights are saved in the training dtype (fp32 for full_lm)
     model.save_pretrained(out_dir / "checkpoint")
@@ -253,6 +345,11 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, required=True, metavar="YAML_FILE")
+    parser.add_argument(
+        "--profile",
+        action="store_true",
+        help="measure the speed over a few steps instead of training (see the docstring)",
+    )
     args = parser.parse_args()
 
-    main(config_yaml=args.config)
+    main(config_yaml=args.config, profile=args.profile)
