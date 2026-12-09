@@ -91,6 +91,12 @@ class SinglePassDataset:
     def __len__(self):
         return self.num_traces
 
+    def approx_length(self, index):
+        """Sequence length of an item without making it: the teacher's token
+        counts, which are the student's length + 42 (its system prompt)."""
+        trace = self.traces[index]
+        return trace["prompt_tokens"] + trace["completion_tokens"]
+
     def expand_image_token(self, text, image_grid_thw):
         """Repeat the image placeholder token as the processor does: one per
         2x2 merged patches (image_grid_thw.prod() // 4). Those positions get
@@ -224,14 +230,22 @@ class SinglePassDataloader:
     When the remaining items can't fill a batch, they are dropped and a new
     epoch starts. With shuffle=True, each epoch visits the items in a new
     random order, seeded with the string "{seed}-{epoch}".
+
+    With sort_group_size, each group of sort_group_size consecutive items of
+    that order is sorted by length (longest first), so a batch gets items of
+    similar length and needs less padding. A group is still the same set of
+    items: with sort_group_size = bs * grad_accum_steps, an optimizer step
+    trains on the same sequences as without sorting (while the groups line up
+    with the steps: an epoch that starts inside a step shifts them).
     """
 
-    def __init__(self, dataset, bs, collate_fn, shuffle=False, seed=0):
+    def __init__(self, dataset, bs, collate_fn, shuffle=False, seed=0, sort_group_size=None):
         self.dataset = dataset
         self.bs = bs
         self.collate_fn = collate_fn
         self.shuffle = shuffle
         self.seed = seed
+        self.sort_group_size = sort_group_size
         self.current_index = 0
         self.epoch = 0
         self.steps_per_epoch = len(dataset) // bs
@@ -242,6 +256,14 @@ class SinglePassDataloader:
         self.order = list(range(len(self.dataset)))
         if self.shuffle:
             random.Random(f"{self.seed}-{self.epoch}").shuffle(self.order)
+        if self.sort_group_size is not None:
+            n = self.sort_group_size
+            groups = [self.order[i : i + n] for i in range(0, len(self.order), n)]
+            self.order = [
+                index
+                for group in groups
+                for index in sorted(group, key=self.dataset.approx_length, reverse=True)
+            ]
 
     def get_batch(self):
         features_labels = [

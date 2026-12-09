@@ -82,9 +82,14 @@ def summed_loss(model, inputs, labels):
     The logits are computed only at the trained positions. Logits for
     every position of a long sequence take several GiB.
     """
+    inputs = dict(inputs)
+    # The batches are padded on the right, and the model is causal: a real
+    # token only sees the tokens before it, all real, so it doesn't need the
+    # padding mask (the padding's outputs are never trained on). With a padding
+    # mask, attention leaves the flash kernel for a ~10x slower masked one.
+    inputs.pop("attention_mask")
     if "image_embeds" in inputs:
         # cached ViT outputs: the model takes them instead of running the ViT
-        inputs = dict(inputs)
         image_embeds = inputs.pop("image_embeds")
         inputs["mm_encoder_outputs"] = {
             "image": BaseModelOutputWithPooling(pooler_output=(image_embeds,))
@@ -194,8 +199,14 @@ def main(config_yaml: Path, profile: bool):
         image_cache_dir = None
 
     train_ds = SinglePassDataset(train_traces, processor, image_cache_dir)
+    # sort the items of each step by length: less padding in the micro-batches
     train_dl = SinglePassDataloader(
-        train_ds, bs=cfg["train_bs"], collate_fn=collate, shuffle=True, seed=cfg["seed"]
+        train_ds,
+        bs=cfg["train_bs"],
+        collate_fn=collate,
+        shuffle=True,
+        seed=cfg["seed"],
+        sort_group_size=cfg["train_bs"] * cfg["grad_accum_steps"],
     )
     # The train batches are made in a background thread (Prefetcher below). The
     # tokenizers aren't documented as thread-safe (some calls raise "Already
@@ -285,6 +296,11 @@ def main(config_yaml: Path, profile: bool):
         # only the time spent waiting for batches that aren't ready yet.
         micro_batches = [train_batches.get_batch() for _ in range(accum)]
         n_tokens = sum(trained_tokens(labels) for _, labels in micro_batches)
+        # share of the positions that are padding (computed, then thrown away)
+        n_positions = sum(inputs["attention_mask"].numel() for inputs, _ in micro_batches)
+        n_padding = n_positions - sum(
+            inputs["attention_mask"].sum().item() for inputs, _ in micro_batches
+        )
         data_seconds = time.time() - start
 
         optim.zero_grad()  # restart grads
@@ -312,6 +328,7 @@ def main(config_yaml: Path, profile: bool):
             "lr": f"{lr:.2e}",
             "grad_norm": round(grad_norm.item(), 3),
             "tokens": n_tokens,
+            "padding": round(n_padding / n_positions, 3),
             "seconds": round(seconds, 2),
             "data_seconds": round(data_seconds, 2),
             "tokens_per_s": round(n_tokens / seconds),
@@ -362,6 +379,9 @@ def main(config_yaml: Path, profile: bool):
                 sum(r["data_seconds"] for r in timed_records) / len(timed_records), 3
             ),
             "tokens_per_s": round(sum(r["tokens"] for r in timed_records) / seconds),
+            "padding": round(
+                sum(r["padding"] for r in timed_records) / len(timed_records), 3
+            ),
             "peak_mem_gib": timed_records[-1]["peak_mem_gib"],
             # share of the traced steps' time in which the GPU was working
             # (the profiler adds some CPU overhead, so this is a lower bound)
