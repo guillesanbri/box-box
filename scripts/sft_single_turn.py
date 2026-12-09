@@ -41,9 +41,15 @@ TODO: look into the grad clipping value. With grad_clip 1.0 the grad norm is ~5,
 import argparse
 import json
 import math
+import os
 import shutil
 import time
 from pathlib import Path
+
+# The CUDA allocator grows its memory segments instead of only making new
+# fixed-size ones: less fragmentation with sequences of varying lengths.
+# Set before torch starts using CUDA.
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 import torch
 import torch.nn.functional as F
