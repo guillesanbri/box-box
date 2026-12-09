@@ -1,6 +1,7 @@
 """Data-related utils for SFT."""
 
 import json
+import math
 import queue
 import random
 import threading
@@ -194,6 +195,9 @@ def collate(input_list, pad_token_id):
     # are concatenated along the first dim (patches or image tokens)
     image_key = "image_embeds" if "image_embeds" in input_list[0][0] else "pixel_values"
     max_len = max(f_l[0]["input_ids"].shape[0] for f_l in input_list)
+    # Pad to a multiple of 8: torch.compile makes a separate graph for lengths
+    # that are and aren't multiples of 8, so this halves the graphs to compile.
+    max_len = math.ceil(max_len / 8) * 8
 
     # iterate over (features, labels)
     for fs, ls in input_list:

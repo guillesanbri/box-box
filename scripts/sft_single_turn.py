@@ -103,7 +103,9 @@ def summed_loss(model, inputs, labels, chunk_tokens=0):
             "image": BaseModelOutputWithPooling(pooler_output=(image_embeds,))
         }
     with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
-        output = model.model(**inputs)  # output.last_hidden_state -> B, T, H
+        # use_cache=False: in eval mode (validation) the model would build a
+        # KV cache, which only generation needs
+        output = model.model(**inputs, use_cache=False)  # last_hidden_state -> B, T, H
         mask = labels[:, 1:] != -100
         selected_hs = output.last_hidden_state[:, :-1][mask]  # N, H
         targets = labels[:, 1:][mask]  # N
@@ -139,10 +141,14 @@ def lr_at(step, cfg, total_steps):
 
 
 @torch.inference_mode()
+@torch.compiler.set_stance("force_eager")
 def validation_loss(model, dataset, bs, device, chunk_tokens=0):
     """Mean cross-entropy per trained token over the whole dataset, in order.
 
     Per token (not per sequence), the same normalization as the training loss.
+    Runs eagerly even with compile_layers: the compiled graphs are for the
+    training mode, and eval mode would compile its own for a few seconds of
+    validation.
     """
     model.eval()
     loss_sum = 0.0
@@ -251,6 +257,18 @@ def main(config_yaml: Path, profile: bool):
     if every_n_layers > 0:
         model.activation_checkpointing_enable(every_n_layers=every_n_layers)
     model.config.use_cache = False  # disable KV cache during training
+
+    if cfg["compile_layers"]:
+        # Compile each LM decoder layer (fuses the elementwise ops). dynamic=True:
+        # the sequence length changes every micro-batch, so the graphs are not
+        # specialized to one length.
+        # The kernels package sets and restores a context variable inside each
+        # layer's forward. Under activation checkpointing, dynamo refuses side
+        # effects that the backward's recompute would replay, unless told it can
+        # skip them: setting and restoring leaves nothing to replay.
+        torch._dynamo.config.skip_fwd_side_effects_in_bwd_under_checkpoint = True
+        for layer in model.model.language_model.layers:
+            layer.compile(dynamic=True)
     model.model.visual.requires_grad_(False)  # freeze the image backbone
 
     # optimize only the trainable parameters.

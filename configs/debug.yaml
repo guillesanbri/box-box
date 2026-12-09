@@ -17,6 +17,8 @@ activation_checkpointing_every_n_layers: 1
 # compute the logits and loss in chunks of this many trained tokens, each
 # recomputed in the backward (0 = off)
 loss_chunk_tokens: 0
+# torch.compile the LM's decoder layers
+compile_layers: true
 # compute the frozen ViT's outputs once per image and reuse them
 cache_image_embeddings: true
 val_bs: 1
