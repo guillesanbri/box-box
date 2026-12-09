@@ -49,6 +49,7 @@ from transformers import AutoProcessor, AutoModelForImageTextToText
 
 from boxbox.sft.data import (
     load_valid_single_pass_traces,
+    Prefetcher,
     SinglePassDataloader,
     SinglePassDataset,
     collate,
@@ -173,7 +174,10 @@ def main(config_yaml: Path, profile: bool):
         completion_len_cap=cfg["val_completion_tokens_cap"],
         total_len_cap=cfg["val_total_tokens_cap"],
     )
-    val_ds = SinglePassDataset(val_traces, processor)
+    # The train batches are made in a background thread (Prefetcher below). The
+    # tokenizers aren't documented as thread-safe (some calls raise "Already
+    # borrowed" when used from two threads), so validation gets its own processor.
+    val_ds = SinglePassDataset(val_traces, AutoProcessor.from_pretrained(cfg["student"]))
 
     # Prepare model for training
     model.train()
@@ -208,6 +212,9 @@ def main(config_yaml: Path, profile: bool):
         f"{cfg['train_bs'] * accum} sequences per step, {total_steps} steps "
         f"({cfg['epochs']} epochs)."
     )
+
+    # make the next step's micro-batches while the GPU trains on the current ones
+    train_batches = Prefetcher(train_dl, size=accum)
 
     if profile:
         total_steps = PROFILE_WARMUP_STEPS + PROFILE_TIMED_STEPS + PROFILE_TRACED_STEPS
@@ -244,8 +251,9 @@ def main(config_yaml: Path, profile: bool):
 
         # Get all the micro-batches of the step first. The loss is the mean over
         # every trained token of the step, so we need the token count of the whole
-        # step before the first backward.
-        micro_batches = [train_dl.get_batch() for _ in range(accum)]
+        # step before the first backward. With the prefetcher, data_seconds is
+        # only the time spent waiting for batches that aren't ready yet.
+        micro_batches = [train_batches.get_batch() for _ in range(accum)]
         n_tokens = sum(trained_tokens(labels) for _, labels in micro_batches)
         data_seconds = time.time() - start
 
@@ -266,7 +274,7 @@ def main(config_yaml: Path, profile: bool):
         # the optimizer step's GPU work.
         torch.cuda.synchronize()
         seconds = time.time() - start
-        epoch = train_dl.epoch + train_dl.current_index / len(train_ds)
+        epoch = train_batches.epoch
         record = {
             "step": step + 1,
             "epoch": round(epoch, 3),

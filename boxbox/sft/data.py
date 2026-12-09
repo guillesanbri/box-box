@@ -1,7 +1,9 @@
 """Data-related utils for SFT."""
 
 import json
+import queue
 import random
+import threading
 from pathlib import Path
 
 import torch
@@ -227,3 +229,41 @@ class SinglePassDataloader:
             self.update_order()
 
         return self.collate_fn(features_labels, self.dataset.pad_token_id)
+
+
+class Prefetcher:
+    """
+    Makes the next batches of a dataloader in a background thread, while the
+    main thread trains on the current ones. get_batch() returns the batches in
+    the same order as dataloader.get_batch() would.
+
+    The thread keeps up to `size` batches ready, so the dataloader's state
+    (current_index, epoch) is up to `size` batches ahead of the batches
+    returned. self.epoch is the epoch progress at the last batch returned.
+    """
+
+    def __init__(self, dataloader, size):
+        self.dataloader = dataloader
+        self.queue = queue.Queue(maxsize=size)
+        self.epoch = 0.0
+        # daemon: the thread doesn't keep the process alive at the end
+        self.thread = threading.Thread(target=self.fill_queue, daemon=True)
+        self.thread.start()
+
+    def fill_queue(self):
+        dl = self.dataloader
+        try:
+            while True:
+                batch = dl.get_batch()
+                epoch = dl.epoch + dl.current_index / len(dl.dataset)
+                self.queue.put((batch, epoch))  # waits while the queue is full
+        except Exception as e:
+            # hand the error to the main thread, which would otherwise wait forever
+            self.queue.put((e, None))
+
+    def get_batch(self):
+        batch, epoch = self.queue.get()
+        if isinstance(batch, Exception):
+            raise batch
+        self.epoch = epoch
+        return batch
