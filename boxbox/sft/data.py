@@ -10,6 +10,7 @@ import torch
 import torch.nn.functional as F
 
 from boxbox.data import load_image
+from boxbox.sft.image_cache import image_cache_path
 
 
 def load_valid_single_pass_traces(
@@ -74,15 +75,30 @@ def load_valid_single_pass_traces(
 
 
 class SinglePassDataset:
+    """
+    Items are (features, labels). With image_cache_dir (see image_cache.py),
+    the features have the cached "image_embeds" instead of "pixel_values", and
+    the image isn't loaded or processed.
+    """
 
-    def __init__(self, traces, processor):
+    def __init__(self, traces, processor, image_cache_dir=None):
         self.traces = traces
         self.num_traces = len(traces)
         self.processor = processor
+        self.image_cache_dir = image_cache_dir
         self.pad_token_id = processor.tokenizer.pad_token_id
 
     def __len__(self):
         return self.num_traces
+
+    def expand_image_token(self, text, image_grid_thw):
+        """Repeat the image placeholder token as the processor does: one per
+        2x2 merged patches (image_grid_thw.prod() // 4). Those positions get
+        the ViT's output instead of a text embedding."""
+        merge_length = self.processor.image_processor.merge_size**2
+        num_image_tokens = image_grid_thw[0].prod().item() // merge_length
+        image_token = self.processor.image_token
+        return text.replace(image_token, image_token * num_image_tokens)
 
     def __getitem__(self, index):
         trace = self.traces[index]
@@ -109,28 +125,37 @@ class SinglePassDataset:
         # the text we pass to the model
         rendered_text = self.processor.apply_chat_template(messages)
 
-        img = load_image(trace)
-
-        # the tokens get placeholder tokens for what will be image tokens
-        # which are embedded with a ViT and not the text embedding layer.
-        batch_features = self.processor(
-            text=rendered_text, images=[img], return_tensors="pt"
-        )
+        if self.image_cache_dir is None:
+            # the tokens get placeholder tokens for what will be image tokens
+            # which are embedded with a ViT and not the text embedding layer.
+            img = load_image(trace)
+            batch_features = self.processor(
+                text=rendered_text, images=[img], return_tensors="pt"
+            )
+        else:
+            # The image isn't needed: the cache has the ViT's output and the
+            # grid. We do the processor's text part ourselves (the processor
+            # refuses image tokens without images): tokenize the expanded text
+            # and mark the image tokens in mm_token_type_ids.
+            cached = torch.load(image_cache_path(self.image_cache_dir, trace))
+            expanded_text = self.expand_image_token(rendered_text, cached["image_grid_thw"])
+            batch_features = dict(self.processor.tokenizer(expanded_text, return_tensors="pt"))
+            batch_features["mm_token_type_ids"] = torch.tensor(
+                self.processor.create_mm_token_type_ids(batch_features["input_ids"])
+            )
+            batch_features["image_embeds"] = cached["image_embeds"]
+            batch_features["image_grid_thw"] = cached["image_grid_thw"]
 
         features = {
-            k: (v[0] if k not in ("pixel_values", "image_grid_thw") else v)
+            k: (v[0] if k not in ("pixel_values", "image_embeds", "image_grid_thw") else v)
             for k, v in batch_features.items()
         }
 
         # The prompt-only tokens, to know how many to mask. Processing the image
         # again would only tell us how many placeholder tokens it takes, so we
-        # expand the placeholder as the processor does (one per 2x2 merged
-        # patches) and only tokenize the text.
-        merge_length = self.processor.image_processor.merge_size**2
-        num_image_tokens = features["image_grid_thw"][0].prod().item() // merge_length
-        image_token = self.processor.image_token
-        prompt_only_expanded = rendered_prompt_only.replace(
-            image_token, image_token * num_image_tokens
+        # expand the placeholder and only tokenize the text.
+        prompt_only_expanded = self.expand_image_token(
+            rendered_prompt_only, features["image_grid_thw"]
         )
         input_ids_to_mask = self.processor.tokenizer(
             prompt_only_expanded, return_tensors="pt"
@@ -156,9 +181,12 @@ def collate(input_list, pad_token_id):
     batch_attention_mask = []
     batch_mm_token_type_ids = []
     batch_labels = []
-    batch_pixel_values = []
+    batch_images = []
     batch_image_grid_thw = []
 
+    # the images are either pixels (for the ViT) or cached ViT outputs; both
+    # are concatenated along the first dim (patches or image tokens)
+    image_key = "image_embeds" if "image_embeds" in input_list[0][0] else "pixel_values"
     max_len = max(f_l[0]["input_ids"].shape[0] for f_l in input_list)
 
     # iterate over (features, labels)
@@ -177,14 +205,14 @@ def collate(input_list, pad_token_id):
         padded_mmttids = F.pad(fs["mm_token_type_ids"], to_pad_right, value=0)
         batch_mm_token_type_ids.append(padded_mmttids)
 
-        batch_pixel_values.append(fs["pixel_values"])
+        batch_images.append(fs[image_key])
         batch_image_grid_thw.append(fs["image_grid_thw"])
 
     return {
         "input_ids": torch.stack(batch_input_ids, dim=0),
         "attention_mask": torch.stack(batch_attention_mask, dim=0),
         "mm_token_type_ids": torch.stack(batch_mm_token_type_ids, dim=0),
-        "pixel_values": torch.cat(batch_pixel_values, dim=0),
+        image_key: torch.cat(batch_images, dim=0),
         "image_grid_thw": torch.cat(batch_image_grid_thw, dim=0),
     }, torch.stack(batch_labels, dim=0)
 

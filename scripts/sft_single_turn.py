@@ -9,6 +9,10 @@ Writes to runs/sft/<config name>_<date-time>/:
                  and one per validation (val loss)
   checkpoint/    the model and processor at the end of training
 
+With cache_image_embeddings, the frozen ViT's outputs are saved to
+runs/image_embeddings/<student>/ by the first run (~5 GB for the 0.8B on the
+AerialVG traces) and reused by the next ones.
+
 Speed measurement (same config, so the same first steps and data every time):
   uv run scripts/sft_single_turn.py --config configs/debug.yaml --profile
 
@@ -46,6 +50,7 @@ import torch.nn.functional as F
 import transformers
 import yaml
 from transformers import AutoProcessor, AutoModelForImageTextToText
+from transformers.modeling_outputs import BaseModelOutputWithPooling
 
 from boxbox.sft.data import (
     load_valid_single_pass_traces,
@@ -54,6 +59,7 @@ from boxbox.sft.data import (
     SinglePassDataset,
     collate,
 )
+from boxbox.sft.image_cache import build_image_cache
 from boxbox.sft.profiling import git_commit, gpu_busy_seconds
 
 # --profile: skip the first steps and the traced steps.
@@ -76,6 +82,13 @@ def summed_loss(model, inputs, labels):
     The logits are computed only at the trained positions. Logits for
     every position of a long sequence take several GiB.
     """
+    if "image_embeds" in inputs:
+        # cached ViT outputs: the model takes them instead of running the ViT
+        inputs = dict(inputs)
+        image_embeds = inputs.pop("image_embeds")
+        inputs["mm_encoder_outputs"] = {
+            "image": BaseModelOutputWithPooling(pooler_output=(image_embeds,))
+        }
     with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
         output = model.model(**inputs)  # output.last_hidden_state -> B, T, H
         mask = labels[:, 1:] != -100
@@ -163,21 +176,33 @@ def main(config_yaml: Path, profile: bool):
         completion_len_cap=cfg["train_completion_tokens_cap"],
         total_len_cap=cfg["train_total_tokens_cap"],
     )
-    train_ds = SinglePassDataset(train_traces, processor)
-    train_dl = SinglePassDataloader(
-        train_ds, bs=cfg["train_bs"], collate_fn=collate, shuffle=True, seed=cfg["seed"]
-    )
-
     val_traces = load_valid_single_pass_traces(
         data_dir=project_dir / cfg["val_traces"],
         teacher=cfg["teacher"],
         completion_len_cap=cfg["val_completion_tokens_cap"],
         total_len_cap=cfg["val_total_tokens_cap"],
     )
+
+    # The ViT is frozen, so its outputs can be computed once and reused, one
+    # cache per student model (shared by all runs).
+    if cfg["cache_image_embeddings"]:
+        image_cache_dir = project_dir / "runs" / "image_embeddings" / cfg["student"]
+        start = time.time()
+        build_image_cache(model, processor, train_traces + val_traces, image_cache_dir)
+        print(f"Image cache ready in {time.time() - start:.0f} s")
+    else:
+        image_cache_dir = None
+
+    train_ds = SinglePassDataset(train_traces, processor, image_cache_dir)
+    train_dl = SinglePassDataloader(
+        train_ds, bs=cfg["train_bs"], collate_fn=collate, shuffle=True, seed=cfg["seed"]
+    )
     # The train batches are made in a background thread (Prefetcher below). The
     # tokenizers aren't documented as thread-safe (some calls raise "Already
     # borrowed" when used from two threads), so validation gets its own processor.
-    val_ds = SinglePassDataset(val_traces, AutoProcessor.from_pretrained(cfg["student"]))
+    val_ds = SinglePassDataset(
+        val_traces, AutoProcessor.from_pretrained(cfg["student"]), image_cache_dir
+    )
 
     # Prepare model for training
     model.train()

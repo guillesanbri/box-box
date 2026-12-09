@@ -14,6 +14,8 @@ weight_decay: 0.0
 grad_clip: 1.0
 # recompute the activations of every n-th layer in the backward (0 = off)
 activation_checkpointing_every_n_layers: 1
+# compute the frozen ViT's outputs once per image and reuse them
+cache_image_embeddings: true
 val_bs: 1
 val_every: 50 # optimizer steps (also at the start and at the end)
 
