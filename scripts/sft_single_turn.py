@@ -182,7 +182,11 @@ def main(config_yaml: Path, profile: bool):
     # Prepare model for training
     model.train()
     # TODO: for LoRA -> gradient_checkpointing_kwargs={"use_reentrant": False} ?
-    model.activation_checkpointing_enable()  # enable grad checkpoints
+    # every_n_layers also counts the ViT's blocks. The frozen ViT keeps no 
+    # activations for the backward, so checkpointing changes nothing.
+    every_n_layers = cfg["activation_checkpointing_every_n_layers"]
+    if every_n_layers > 0:
+        model.activation_checkpointing_enable(every_n_layers=every_n_layers)
     model.config.use_cache = False  # disable KV cache during training
     model.model.visual.requires_grad_(False)  # freeze the image backbone
 
