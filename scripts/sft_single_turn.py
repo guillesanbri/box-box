@@ -21,9 +21,10 @@ Speed measurement (same config, so the same first steps and data every time):
     ops_by_cpu_time.txt    operators sorted by CPU time, over the traced steps
     summary.json           speed over the timed steps, versions, commit
 
-  CPU flamegraph of the same run (py-spy samples the Python stacks from outside):
-    uvx py-spy record -o flame.svg -- .venv/bin/python scripts/sft_single_turn.py \
-        --config configs/debug.yaml --profile
+  CPU flamegraph of the same run (py-spy samples the Python stacks from outside;
+  --nonblocking so it doesn't pause the process):
+    uvx py-spy record --nonblocking -o flame.svg -- .venv/bin/python \
+        scripts/sft_single_turn.py --config configs/debug.yaml --profile
 
 TODO: improve the speed (list in TODO.md)
 TODO: control how often checkpoints are saved (e.g. save_every), not only at the

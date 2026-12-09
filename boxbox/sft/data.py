@@ -111,11 +111,6 @@ class SinglePassDataset:
 
         # the tokens get placeholder tokens for what will be image tokens
         # which are embedded with a ViT and not the text embedding layer.
-        batch_features_prompt_for_mask = self.processor(
-            text=rendered_prompt_only,
-            images=[img],
-            return_tensors="pt",
-        )
         batch_features = self.processor(
             text=rendered_text, images=[img], return_tensors="pt"
         )
@@ -125,10 +120,23 @@ class SinglePassDataset:
             for k, v in batch_features.items()
         }
 
+        # The prompt-only tokens, to know how many to mask. Processing the image
+        # again would only tell us how many placeholder tokens it takes, so we
+        # expand the placeholder as the processor does (one per 2x2 merged
+        # patches) and only tokenize the text.
+        merge_length = self.processor.image_processor.merge_size**2
+        num_image_tokens = features["image_grid_thw"][0].prod().item() // merge_length
+        image_token = self.processor.image_token
+        prompt_only_expanded = rendered_prompt_only.replace(
+            image_token, image_token * num_image_tokens
+        )
+        input_ids_to_mask = self.processor.tokenizer(
+            prompt_only_expanded, return_tensors="pt"
+        )["input_ids"][0]
+
         # build the labels: prompt and image tokens shouldn't be learned
         labels = features["input_ids"].clone()
         input_ids = features["input_ids"]
-        input_ids_to_mask = batch_features_prompt_for_mask["input_ids"][0]
 
         num_masked_toks = len(input_ids_to_mask)
         assert torch.equal(
