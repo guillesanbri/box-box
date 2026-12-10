@@ -1,0 +1,35 @@
+# Models
+teacher: "Qwen/Qwen4-35B-A3B"
+student: "Qwen/Qwen3.5-2B"
+
+# Training
+sft: "lora" # either "full_lm" or "lora"
+seed: 0
+epochs: 2
+train_bs: 1
+grad_accum_steps: 16 # sequences per optimizer step = train_bs * grad_accum_steps
+lr: 2.0e-4 # peak lr, after the warmup; cosine decay to 0 at the end
+warmup_steps: 10 # optimizer steps
+weight_decay: 0.0
+grad_clip: 1.0
+lora_targets: ["q_proj", "k_proj", "v_proj", "o_proj", "in_proj_qkv", "in_proj_z", "out_proj", "gate_proj", "up_proj", "down_proj"]
+lora_rank: 64
+lora_alpha: 128
+activation_checkpointing_every_n_layers: 1
+loss_chunk_tokens: 0
+compile_layers: true
+cache_image_embeddings: true
+val_bs: 1
+val_every: 50 # optimizer steps (also at the start and at the end)
+save_every: 82 # optimizer steps (half an epoch), 0 = only at the end
+
+# Data
+train_traces: "runs/aerialvg_train_3k/"
+train_completion_tokens_cap: 2000
+train_total_tokens_cap: 4000
+val_traces: "runs/aerialvg_val_300/"
+val_completion_tokens_cap: 2000
+val_total_tokens_cap: 4000
+
+# Logging
+wandb_project: "box-box-sft" # null = no wandb
