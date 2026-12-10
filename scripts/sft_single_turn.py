@@ -66,6 +66,7 @@ from boxbox.sft.data import (
     collate,
 )
 from boxbox.sft.image_cache import build_image_cache
+from boxbox.sft.lora import add_lora, merged_state_dict
 from boxbox.sft.profiling import git_commit, gpu_busy_seconds
 
 # --profile: skip the first steps and the traced steps.
@@ -178,8 +179,6 @@ def main(config_yaml: Path, profile: bool):
 
     # load the model in FP32 when doing Full LM FT, BF16 for LoRA
     assert cfg["sft"] in ["full_lm", "lora"], "train regime must be full_lm or lora"
-    if cfg["sft"] == "lora":
-        raise NotImplementedError("LoRA is not implemented yet.")
     load_dtype = torch.float32 if cfg["sft"] == "full_lm" else torch.bfloat16
     model = AutoModelForImageTextToText.from_pretrained(
         cfg["student"], dtype=load_dtype, device_map=device
@@ -259,7 +258,16 @@ def main(config_yaml: Path, profile: bool):
 
     # Prepare model for training
     model.train()
-    # TODO: for LoRA -> gradient_checkpointing_kwargs={"use_reentrant": False} ?
+    if cfg["sft"] == "lora":
+        # only the LoRA updates of the LM decoder layers are trained
+        model.requires_grad_(False)
+        n_lora = add_lora(
+            model.model.language_model.layers,
+            cfg["lora_targets"],
+            cfg["lora_rank"],
+            cfg["lora_alpha"],
+        )
+        print(f"LoRA on {n_lora} linear layers")
     # every_n_layers also counts the ViT's blocks. The frozen ViT keeps no
     # activations for the backward, so checkpointing changes nothing.
     every_n_layers = cfg["activation_checkpointing_every_n_layers"]
@@ -418,8 +426,12 @@ def main(config_yaml: Path, profile: bool):
 
         if (cfg["save_every"] > 0 and (step + 1) % cfg["save_every"] == 0) or step + 1 == total_steps:
             checkpoint_dir = out_dir / "checkpoints" / f"step-{step + 1}"
-            # The weights are saved in the training dtype (fp32 for full_lm)
-            model.save_pretrained(checkpoint_dir)
+            # The weights are saved in the training dtype (fp32 for full_lm).
+            # LoRA: the updates merged into the bf16 base weights, a plain model.
+            if cfg["sft"] == "lora":
+                model.save_pretrained(checkpoint_dir, state_dict=merged_state_dict(model))
+            else:
+                model.save_pretrained(checkpoint_dir)
             processor.save_pretrained(checkpoint_dir)
             print(f"Saved a checkpoint to {checkpoint_dir}", flush=True)
 
