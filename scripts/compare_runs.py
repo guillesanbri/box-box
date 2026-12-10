@@ -1,4 +1,5 @@
-"""Paired comparison of eval runs on the same items (Acc@0.5).
+"""Paired comparison of eval runs on the same items (Acc@0.5, or the "correct" field of
+scripts/run_general_eval.py's files).
 
 Each run is compared with the first one (the reference), on the items both have:
   - the difference in Acc@0.5 with a 95% paired bootstrap interval (the items are
@@ -21,8 +22,11 @@ N_BOOTSTRAP = 10_000
 
 
 def correct_by_id(path):
-    """{item id: 1 if IoU >= 0.5 else 0} for one run file."""
-    return {r["id"]: int(r["iou"] >= IOU_THRESHOLD) for r in map(json.loads, path.open())}
+    """{item id: 1 if right else 0} for one run file: IoU >= 0.5, or its "correct" field."""
+    records = [json.loads(line) for line in path.open()]
+    if "correct" in records[0]:
+        return {r["id"]: r["correct"] for r in records}
+    return {r["id"]: int(r["iou"] >= IOU_THRESHOLD) for r in records}
 
 
 def bootstrap_interval(differences, seed=0):
