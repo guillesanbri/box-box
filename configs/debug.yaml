@@ -32,3 +32,6 @@ train_total_tokens_cap: 4000
 val_traces: "runs/aerialvg_val_300/"
 val_completion_tokens_cap: 2000
 val_total_tokens_cap: 4000
+
+# Logging
+wandb_project: "box-box-sft" # null = no wandb

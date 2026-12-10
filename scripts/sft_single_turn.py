@@ -54,6 +54,7 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import torch
 import torch.nn.functional as F
 import transformers
+import wandb
 from torch.utils.checkpoint import checkpoint
 import yaml
 from transformers import AutoProcessor, AutoModelForImageTextToText
@@ -170,7 +171,6 @@ def main(config_yaml: Path, profile: bool):
     with open(config_yaml) as fo:
         cfg = yaml.safe_load(fo)
 
-    # TODO: Log the config to wandb
     print(cfg)
 
     torch.manual_seed(cfg["seed"])
@@ -201,11 +201,22 @@ def main(config_yaml: Path, profile: bool):
     metrics_file = open(out_dir / "metrics.jsonl", "w")
     print(f"Writing to {out_dir}")
 
+    # wandb, also with the config. Not while profiling.
+    if cfg["wandb_project"] and not profile:
+        wandb_run = wandb.init(
+            project=cfg["wandb_project"], name=run_name, config=cfg, dir=out_dir
+        )
+    else:
+        wandb_run = None
+
     def log(record):
-        """Print a record and append it to metrics.jsonl."""
+        """Print a record, append it to metrics.jsonl and send it to wandb."""
         print(" | ".join(f"{k}: {v}" for k, v in record.items()), flush=True)
         metrics_file.write(json.dumps(record) + "\n")
         metrics_file.flush()
+        if wandb_run is not None:
+            values = {k: v for k, v in record.items() if k != "step"}
+            wandb_run.log(values, step=record["step"])
 
     # load traces, create datasets and dataloaders
     train_traces = load_valid_single_pass_traces(
@@ -377,7 +388,7 @@ def main(config_yaml: Path, profile: bool):
             "step": step + 1,
             "epoch": round(epoch, 3),
             "loss": round(loss_sum, 4),
-            "lr": f"{lr:.2e}",
+            "lr": float(f"{lr:.3g}"),
             "grad_norm": round(grad_norm.item(), 3),
             "tokens": n_tokens,
             "padding": round(n_padding / n_positions, 3),
@@ -386,7 +397,6 @@ def main(config_yaml: Path, profile: bool):
             "tokens_per_s": round(n_tokens / seconds),
             "peak_mem_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2),
         }
-        # TODO: Log to wandb
         log(record)
 
         if profile:
@@ -452,6 +462,8 @@ def main(config_yaml: Path, profile: bool):
     processor.save_pretrained(out_dir / "checkpoint")
     metrics_file.close()
     print(f"Saved the checkpoint to {out_dir / 'checkpoint'}")
+    if wandb_run is not None:
+        wandb_run.finish()
 
 
 if __name__ == "__main__":
