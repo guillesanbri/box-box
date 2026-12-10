@@ -1,5 +1,5 @@
 # Models
-teacher: "Qwen/Qwen3.8-27B"
+teacher: "Qwen/Qwen4-35B-A3B"
 student: "Qwen/Qwen3.5-0.8B" # "Qwen/Qwen3.5-2B"
 
 # Training
