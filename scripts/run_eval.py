@@ -14,6 +14,11 @@ Usage:
   uv run scripts/run_eval.py --model Qwen/Qwen3.5-2B --thinking off --tools none \
       --split splits/val_300.jsonl --out runs/val_300/qwen3.5-2b_single_thinking-off.jsonl
 
+A fine-tuned checkpoint (a folder served with scripts/serve_vllm.sh; served under its path),
+with its base model's sampling settings:
+  uv run scripts/run_eval.py --model runs/sft/RUN/checkpoints/step-N --sampling-model Qwen/Qwen3.5-0.8B \
+      --thinking on --tools none --split splits/aerialvg/val_300.jsonl --out runs/sft/RUN/eval/step-N_val_300.jsonl
+
 Through OpenRouter (models in boxbox.models.OPENROUTER_MODELS), with the key in OPENAI_API_KEY:
   OPENAI_API_KEY=... uv run scripts/run_eval.py --model qwen/qwen3.8-flash --thinking on --tools zoom \
       --base-url https://openrouter.ai/api/v1 --split splits/aerialvg/val_300.jsonl --out ...
@@ -78,7 +83,12 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--reasoning-effort", choices=["low", "medium", "xhigh"],
                         help="Qwen3.8 only; not set = the model's default")
+    parser.add_argument("--sampling-model",
+                        help="use this model's sampling settings (for a fine-tuned checkpoint, its base model); "
+                             "single turn only")
     args = parser.parse_args()
+    if args.sampling_model and args.tools != "none":
+        parser.error("--sampling-model is only supported with --tools none")
 
     items = load_items(args.split)
     if args.limit:
@@ -102,7 +112,8 @@ def main():
     def run(item):
         try:
             if args.tools == "none":
-                return single_turn.run_item(client, args.model, item, thinking, args.seed, args.reasoning_effort)
+                return single_turn.run_item(client, args.model, item, thinking, args.seed, args.reasoning_effort,
+                                            args.sampling_model)
             return agent.run_item(client, args.model, item, thinking, args.seed, args.reasoning_effort,
                                   keep_thinking=not args.drop_thinking)
         except APIError as error:

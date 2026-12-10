@@ -23,6 +23,7 @@ compile_layers: true
 cache_image_embeddings: true
 val_bs: 1
 val_every: 50 # optimizer steps (also at the start and at the end)
+save_every: 0 # optimizer steps, 0 = only at the end
 
 # Data
 # paths are relative to the project directory

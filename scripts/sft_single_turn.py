@@ -7,7 +7,8 @@ Writes to runs/sft/<config name>_<date-time>/:
   config.yaml    a copy of the config
   metrics.jsonl  one line per optimizer step (train loss, lr, grad norm, ...)
                  and one per validation (val loss)
-  checkpoint/    the model and processor at the end of training
+  checkpoints/step-<N>/  the model and processor every save_every optimizer
+                         steps and at the end of training
 
 With cache_image_embeddings, the frozen ViT's outputs are saved to
 runs/image_embeddings/<student>/ by the first run (~5 GB for the 0.8B on the
@@ -31,9 +32,6 @@ Speed measurement (same config, so the same first steps and data every time):
         scripts/sft_single_turn.py --config configs/debug.yaml --profile
 
 TODO: improve the speed (list in TODO.md)
-TODO: control how often checkpoints are saved (e.g. save_every), not only at the
-      end. In the cloud we want to copy intermediate checkpoints out and evaluate
-      them with vLLM, to follow the eval metrics over the training run.
 TODO: look into the grad clipping value. With grad_clip 1.0 the grad norm is ~5,
       so every step is clipped; a higher value (e.g. ~10) would only catch spikes.
 """
@@ -418,6 +416,13 @@ def main(config_yaml: Path, profile: bool):
                 }
             )
 
+        if (cfg["save_every"] > 0 and (step + 1) % cfg["save_every"] == 0) or step + 1 == total_steps:
+            checkpoint_dir = out_dir / "checkpoints" / f"step-{step + 1}"
+            # The weights are saved in the training dtype (fp32 for full_lm)
+            model.save_pretrained(checkpoint_dir)
+            processor.save_pretrained(checkpoint_dir)
+            print(f"Saved a checkpoint to {checkpoint_dir}", flush=True)
+
     if profile:
         profiler.stop()
         metrics_file.close()
@@ -457,11 +462,7 @@ def main(config_yaml: Path, profile: bool):
         print(json.dumps(summary, indent=2))
         return
 
-    # The weights are saved in the training dtype (fp32 for full_lm)
-    model.save_pretrained(out_dir / "checkpoint")
-    processor.save_pretrained(out_dir / "checkpoint")
     metrics_file.close()
-    print(f"Saved the checkpoint to {out_dir / 'checkpoint'}")
     if wandb_run is not None:
         wandb_run.finish()
 

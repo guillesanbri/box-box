@@ -52,9 +52,14 @@ def request_seed(seed, item_id, turn=0):
     return int.from_bytes(digest[:4], "big") >> 1  # 31 bits: fits a signed 32-bit int
 
 
-def chat(client, model, messages, thinking, seed, max_tokens, reasoning_effort=None, tools=None, tool_choice=None):
-    """One chat completion request with the model's sampling settings."""
-    sampling = SAMPLING[model][mode_name(thinking)]
+def chat(client, model, messages, thinking, seed, max_tokens, reasoning_effort=None, tools=None, tool_choice=None,
+         sampling_model=None):
+    """One chat completion request with the model's sampling settings.
+
+    sampling_model: take the sampling settings of this model instead (e.g. the base
+    model of a fine-tuned checkpoint, which is not in SAMPLING).
+    """
+    sampling = SAMPLING[sampling_model or model][mode_name(thinking)]
     extra_body = {
         "top_k": sampling["top_k"],
         "min_p": sampling["min_p"],

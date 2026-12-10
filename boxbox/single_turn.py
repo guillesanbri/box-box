@@ -36,12 +36,13 @@ def build_messages(image, prompt):
     }]
 
 
-def run_item(client, model, item, thinking, seed, reasoning_effort=None):
+def run_item(client, model, item, thinking, seed, reasoning_effort=None, sampling_model=None):
     """Ask the model once and grade the answer. Returns one record (a dict) for the run file."""
     mode = mode_name(thinking)
     start = time.time()
     response = chat(client, model, build_messages(load_image(item), prompt_for(item)),
-                    thinking, request_seed(seed, item["id"]), MAX_TOKENS[mode], reasoning_effort)
+                    thinking, request_seed(seed, item["id"]), MAX_TOKENS[mode], reasoning_effort,
+                    sampling_model=sampling_model)
     seconds = time.time() - start
 
     choice = response.choices[0]
@@ -57,7 +58,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None):
         "thinking": thinking,
         "reasoning_effort": reasoning_effort,
         "prompt": prompt_for(item),
-        "sampling": SAMPLING[model][mode],
+        "sampling": SAMPLING[sampling_model or model][mode],
         "max_tokens": MAX_TOKENS[mode],
         "seed": seed,
         "reasoning": getattr(choice.message, "reasoning", None),
