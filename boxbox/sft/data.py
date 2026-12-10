@@ -20,6 +20,7 @@ def load_valid_single_pass_traces(
     completion_len_cap: int = -1,
     total_len_cap: int = -1,
     iou_thr: float = 0.5,
+    thinking: bool = True,
 ):
     """
     Loads all valid single passes traces for a teacher model and a split.
@@ -37,6 +38,7 @@ def load_valid_single_pass_traces(
                        adds a 43-token system prompt; the student's adds the closing
                        <|im_end|> to the completion), so the caps are slightly conservative.
         iou_thr: Threshold to consider a model detection as valid. Defaults to 0.5.
+        thinking: Load the thinking-on traces (default) or the thinking-off ones.
 
     Returns:
         Return a list of dictionaries containing valid traces from a single-pass
@@ -44,7 +46,8 @@ def load_valid_single_pass_traces(
     """
     valid_traces = []
     teacher = teacher.lower().split("/")[-1]
-    files = sorted(data_dir.rglob(f"{teacher}_single_thinking-on*.jsonl"))
+    mode = "thinking-on" if thinking else "thinking-off"
+    files = sorted(data_dir.rglob(f"{teacher}_single_{mode}*.jsonl"))
     for f in files:
         print(f)
         with open(f) as fo:
@@ -124,13 +127,16 @@ class SinglePassDataset:
             },
         ]
 
-        # apply_chat_template with tokenize=False returns text
+        # apply_chat_template with tokenize=False returns text.
+        # Thinking off (traces without reasoning): the prompt ends with an empty
+        # "<think>\n\n</think>\n\n", so only the answer is trained on.
+        thinking = trace["thinking"]
         # the text we have to mask during SFT
         rendered_prompt_only = self.processor.apply_chat_template(
-            [messages[0]], add_generation_prompt=True, enable_thinking=True
+            [messages[0]], add_generation_prompt=True, enable_thinking=thinking
         )
         # the text we pass to the model
-        rendered_text = self.processor.apply_chat_template(messages)
+        rendered_text = self.processor.apply_chat_template(messages, enable_thinking=thinking)
 
         if self.image_cache_dir is None:
             # the tokens get placeholder tokens for what will be image tokens

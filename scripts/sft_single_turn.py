@@ -229,12 +229,14 @@ def main(config_yaml: Path, profile: bool):
         teacher=cfg["teacher"],
         completion_len_cap=cfg["train_completion_tokens_cap"],
         total_len_cap=cfg["train_total_tokens_cap"],
+        thinking=cfg.get("thinking", True),
     )
     val_traces = load_valid_single_pass_traces(
         data_dir=project_dir / cfg["val_traces"],
         teacher=cfg["teacher"],
         completion_len_cap=cfg["val_completion_tokens_cap"],
         total_len_cap=cfg["val_total_tokens_cap"],
+        thinking=cfg.get("thinking", True),
     )
 
     # The ViT is frozen, so its outputs can be computed once and reused, one
