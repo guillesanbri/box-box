@@ -27,11 +27,12 @@ SAMPLING = {
     "Qwen/Qwen3.5-122B-A10B-GPTQ-Int4": QWEN35,
     "Qwen/Qwen3.8-27B": QWEN38,
     "qwen/qwen3.8-flash": QWEN38,  # OpenRouter; no card of its own, same family as the 27B
+    "qwen/qwen4-35b-a3b": QWEN38,  # OpenRouter; its card (Qwen/Qwen4-35B-A3B) has the same values
 }
 
 # Models served through OpenRouter instead of a vLLM server. Thinking is switched with
 # OpenRouter's `reasoning` parameter.
-OPENROUTER_MODELS = {"qwen/qwen3.8-flash"}
+OPENROUTER_MODELS = {"qwen/qwen3.8-flash", "qwen/qwen4-35b-a3b"}
 
 MAX_TOKENS = {"thinking_off": 1024, "thinking_on": 8192}  # per assistant turn
 MAX_MODEL_LEN = 32768  # same as scripts/serve_vllm.sh: prompt + all turns must fit
