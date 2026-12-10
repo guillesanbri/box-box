@@ -1,5 +1,7 @@
 # Machine-specific helpers and credentials
 .local/
+cloud/.env
+.venv-vllm/
 
 # Data, model outputs and results
 data/
