@@ -5,6 +5,8 @@ Usage:
 
 Several configs run one after the other, each its own run (and wandb run):
   uv run scripts/sft_single_turn.py --config configs/sweep/*.yaml
+  # every config once per seed (overrides the config's seed)
+  uv run scripts/sft_single_turn.py --config configs/sweep/a.yaml configs/sweep/b.yaml --seeds 1 2
 
 Writes to runs/sft/<config name>_<date-time>/:
   config.yaml    a copy of the config
@@ -170,11 +172,13 @@ def validation_loss(model, dataset, bs, device, chunk_tokens=0):
     return loss_sum / n_tokens
 
 
-def main(config_yaml: Path, profile: bool):
+def main(config_yaml: Path, profile: bool, seed: int | None = None):
 
     # load config file
     with open(config_yaml) as fo:
         cfg = yaml.safe_load(fo)
+    if seed is not None:
+        cfg["seed"] = seed
 
     print(cfg)
 
@@ -195,14 +199,19 @@ def main(config_yaml: Path, profile: bool):
 
     # output folder (one per run)
     project_dir = Path(__file__).resolve().parent.parent
-    run_name = f"{config_yaml.stem}_{time.strftime('%Y%m%d-%H%M%S')}"
+    seed_suffix = f"_seed-{seed}" if seed is not None else ""
+    run_name = f"{config_yaml.stem}{seed_suffix}_{time.strftime('%Y%m%d-%H%M%S')}"
     if profile:
         commit = git_commit(project_dir)
         out_dir = project_dir / "runs" / "profiling" / f"{run_name}_{commit}"
     else:
         out_dir = project_dir / "runs" / "sft" / run_name
     out_dir.mkdir(parents=True)
-    shutil.copy(config_yaml, out_dir / "config.yaml")
+    if seed is None:
+        shutil.copy(config_yaml, out_dir / "config.yaml")
+    else:
+        # the config as run, with the seed from --seeds (without the file's comments)
+        (out_dir / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     metrics_file = open(out_dir / "metrics.jsonl", "w")
     print(f"Writing to {out_dir}")
 
@@ -521,23 +530,30 @@ if __name__ == "__main__":
         action="store_true",
         help="measure the speed over a few steps instead of training (see the docstring)",
     )
+    parser.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        help="run every config once per seed, overriding the config's seed (run names get _seed-N)",
+    )
     args = parser.parse_args()
 
     failed = []
     for config_yaml in args.config:
-        try:
-            main(config_yaml=config_yaml, profile=args.profile)
-        except Exception:
-            # a failed run (e.g. out of memory) doesn't stop the next ones
-            traceback.print_exc()
-            failed.append(str(config_yaml))
-            if wandb.run is not None:
-                wandb.finish(exit_code=1)
-        # Before the next run: drop the compiled graphs, then free the
-        # GPU memory.
-        torch._dynamo.reset()
-        gc.collect()
-        torch.cuda.empty_cache()
+        for seed in args.seeds or [None]:
+            try:
+                main(config_yaml=config_yaml, profile=args.profile, seed=seed)
+            except Exception:
+                # a failed run (e.g. out of memory) doesn't stop the next ones
+                traceback.print_exc()
+                failed.append(f"{config_yaml} (seed {seed})" if seed is not None else str(config_yaml))
+                if wandb.run is not None:
+                    wandb.finish(exit_code=1)
+            # Before the next run: drop the compiled graphs, then free the
+            # GPU memory.
+            torch._dynamo.reset()
+            gc.collect()
+            torch.cuda.empty_cache()
 
     if failed:
         sys.exit(f"Failed runs: {', '.join(failed)}")
