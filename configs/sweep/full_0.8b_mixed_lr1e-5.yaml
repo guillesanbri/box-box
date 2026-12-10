@@ -1,0 +1,39 @@
+# Teacher traces (thinking on) for the items the teacher solved + the label boxes
+# as answers (thinking off, no reasoning) for the 814 items it never solved.
+# Labels from scripts/make_ground_truth_traces.py --items untraced.
+
+# Models
+teacher: "Qwen/Qwen4-35B-A3B"
+student: "Qwen/Qwen3.5-0.8B"
+
+# Training
+sft: "full_lm" # either "full_lm" or "lora"
+seed: 0
+epochs: 2
+train_bs: 1
+grad_accum_steps: 16 # sequences per optimizer step = train_bs * grad_accum_steps
+lr: 1.0e-5 # peak lr, after the warmup; cosine decay to 0 at the end
+warmup_steps: 10 # optimizer steps
+weight_decay: 0.0
+grad_clip: 1.0
+activation_checkpointing_every_n_layers: 1
+loss_chunk_tokens: 0
+compile_layers: true
+cache_image_embeddings: true
+val_bs: 1
+val_every: 50 # optimizer steps (also at the start and at the end)
+save_every: 107 # optimizer steps (half an epoch of 2,616 + 814 traces), 0 = only at the end
+
+# Data
+train_traces: "runs/aerialvg_train_3k/"
+extra_train_traces: "runs/ground_truth/aerialvg_train_3k_untraced/"
+extra_train_teacher: "ground-truth"
+extra_train_thinking: false
+train_completion_tokens_cap: 2000
+train_total_tokens_cap: 4000
+val_traces: "runs/aerialvg_val_300/"
+val_completion_tokens_cap: 2000
+val_total_tokens_cap: 4000
+
+# Logging
+wandb_project: "box-box-sft" # null = no wandb

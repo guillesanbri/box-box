@@ -231,6 +231,16 @@ def main(config_yaml: Path, profile: bool):
         total_len_cap=cfg["train_total_tokens_cap"],
         thinking=cfg.get("thinking", True),
     )
+    # optional second source of train traces, e.g. labels (thinking off) for the
+    # items the teacher has no trace for
+    if cfg.get("extra_train_traces"):
+        train_traces += load_valid_single_pass_traces(
+            data_dir=project_dir / cfg["extra_train_traces"],
+            teacher=cfg["extra_train_teacher"],
+            completion_len_cap=cfg["train_completion_tokens_cap"],
+            total_len_cap=cfg["train_total_tokens_cap"],
+            thinking=cfg["extra_train_thinking"],
+        )
     val_traces = load_valid_single_pass_traces(
         data_dir=project_dir / cfg["val_traces"],
         teacher=cfg["teacher"],

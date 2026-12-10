@@ -18,7 +18,10 @@ Usage:
       --teacher-traces runs/aerialvg_train_3k --out runs/ground_truth/aerialvg_train_3k_all
   # only the items the teacher has a valid trace for (same items as the teacher's SFT data)
   uv run scripts/make_ground_truth_traces.py --split splits/aerialvg/train_3k.jsonl \
-      --teacher-traces runs/aerialvg_train_3k --out runs/ground_truth/aerialvg_train_3k_traced --only-traced-items
+      --teacher-traces runs/aerialvg_train_3k --out runs/ground_truth/aerialvg_train_3k_traced --items traced
+  # only the items without one (to train on teacher traces + labels for the rest)
+  uv run scripts/make_ground_truth_traces.py --split splits/aerialvg/train_3k.jsonl \
+      --teacher-traces runs/aerialvg_train_3k --out runs/ground_truth/aerialvg_train_3k_untraced --items untraced
 """
 
 import argparse
@@ -48,8 +51,8 @@ def main():
     parser.add_argument("--teacher-traces", type=Path, required=True, help="folder with the teacher's records")
     parser.add_argument("--teacher", default="Qwen/Qwen4-35B-A3B")
     parser.add_argument("--out", type=Path, required=True, help="folder to write the traces file to")
-    parser.add_argument("--only-traced-items", action="store_true",
-                        help="only the items with a valid teacher trace (within the caps below)")
+    parser.add_argument("--items", choices=["all", "traced", "untraced"], default="all",
+                        help="every item, or only the items with / without a valid teacher trace (within the caps below)")
     parser.add_argument("--completion-tokens-cap", type=int, default=2000)
     parser.add_argument("--total-tokens-cap", type=int, default=4000)
     parser.add_argument("--tokenizer", default="Qwen/Qwen3.5-0.8B")
@@ -64,12 +67,15 @@ def main():
     ]
     prompt_tokens = {r["id"]: r["prompt_tokens"] for r in teacher_records if r.get("prompt_tokens")}
 
-    if args.only_traced_items:
+    if args.items != "all":
         valid = load_valid_single_pass_traces(
             args.teacher_traces, args.teacher, args.completion_tokens_cap, args.total_tokens_cap
         )
         traced_ids = {t["id"] for t in valid}
-        items = [it for it in items if it["id"] in traced_ids]
+        if args.items == "traced":
+            items = [it for it in items if it["id"] in traced_ids]
+        else:
+            items = [it for it in items if it["id"] not in traced_ids]
 
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
     args.out.mkdir(parents=True, exist_ok=True)
