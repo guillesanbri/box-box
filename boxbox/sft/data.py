@@ -300,6 +300,7 @@ class Prefetcher:
         self.dataloader = dataloader
         self.queue = queue.Queue(maxsize=size)
         self.epoch = 0.0
+        self.stopped = threading.Event()
         # daemon: the thread doesn't keep the process alive at the end
         self.thread = threading.Thread(target=self.fill_queue, daemon=True)
         self.thread.start()
@@ -307,13 +308,24 @@ class Prefetcher:
     def fill_queue(self):
         dl = self.dataloader
         try:
-            while True:
+            while not self.stopped.is_set():
                 batch = dl.get_batch()
                 epoch = dl.epoch + dl.current_index / len(dl.dataset)
-                self.queue.put((batch, epoch))  # waits while the queue is full
+                # wait while the queue is full, checking every second whether to stop
+                while not self.stopped.is_set():
+                    try:
+                        self.queue.put((batch, epoch), timeout=1)
+                        break
+                    except queue.Full:
+                        pass
         except Exception as e:
             # hand the error to the main thread, which would otherwise wait forever
             self.queue.put((e, None))
+
+    def close(self):
+        """Stop the thread (at the end of training)."""
+        self.stopped.set()
+        self.thread.join()
 
     def get_batch(self):
         batch, epoch = self.queue.get()

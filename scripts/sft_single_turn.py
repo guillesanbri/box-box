@@ -3,6 +3,9 @@
 Usage:
   uv run scripts/sft_single_turn.py --config configs/debug.yaml
 
+Several configs run one after the other, each its own run (and wandb run):
+  uv run scripts/sft_single_turn.py --config configs/sweep/*.yaml
+
 Writes to runs/sft/<config name>_<date-time>/:
   config.yaml    a copy of the config
   metrics.jsonl  one line per optimizer step (train loss, lr, grad norm, ...)
@@ -37,11 +40,14 @@ TODO: look into the grad clipping value. With grad_clip 1.0 the grad norm is ~5,
 """
 
 import argparse
+import gc
 import json
 import math
 import os
 import shutil
+import sys
 import time
+import traceback
 from pathlib import Path
 
 # The CUDA allocator grows its memory segments instead of only making new
@@ -173,6 +179,8 @@ def main(config_yaml: Path, profile: bool):
     print(cfg)
 
     torch.manual_seed(cfg["seed"])
+    # peak_mem_gib is per run (several configs run in one process)
+    torch.cuda.reset_peak_memory_stats()
 
     device = "cuda"
     assert torch.cuda.is_available(), "CUDA is not available in the machine."
@@ -424,16 +432,22 @@ def main(config_yaml: Path, profile: bool):
                 }
             )
 
-        if (cfg["save_every"] > 0 and (step + 1) % cfg["save_every"] == 0) or step + 1 == total_steps:
+        if (
+            cfg["save_every"] > 0 and (step + 1) % cfg["save_every"] == 0
+        ) or step + 1 == total_steps:
             checkpoint_dir = out_dir / "checkpoints" / f"step-{step + 1}"
             # The weights are saved in the training dtype (fp32 for full_lm).
             # LoRA: the updates merged into the bf16 base weights, a plain model.
             if cfg["sft"] == "lora":
-                model.save_pretrained(checkpoint_dir, state_dict=merged_state_dict(model))
+                model.save_pretrained(
+                    checkpoint_dir, state_dict=merged_state_dict(model)
+                )
             else:
                 model.save_pretrained(checkpoint_dir)
             processor.save_pretrained(checkpoint_dir)
             print(f"Saved a checkpoint to {checkpoint_dir}", flush=True)
+
+    train_batches.close()
 
     if profile:
         profiler.stop()
@@ -482,7 +496,14 @@ def main(config_yaml: Path, profile: bool):
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", type=Path, required=True, metavar="YAML_FILE")
+    parser.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        nargs="+",
+        metavar="YAML_FILE",
+        help="one or more configs, run one after the other",
+    )
     parser.add_argument(
         "--profile",
         action="store_true",
@@ -490,4 +511,21 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    main(config_yaml=args.config, profile=args.profile)
+    failed = []
+    for config_yaml in args.config:
+        try:
+            main(config_yaml=config_yaml, profile=args.profile)
+        except Exception:
+            # a failed run (e.g. out of memory) doesn't stop the next ones
+            traceback.print_exc()
+            failed.append(str(config_yaml))
+            if wandb.run is not None:
+                wandb.finish(exit_code=1)
+        # Before the next run: drop the compiled graphs, then free the
+        # GPU memory.
+        torch._dynamo.reset()
+        gc.collect()
+        torch.cuda.empty_cache()
+
+    if failed:
+        sys.exit(f"Failed runs: {', '.join(failed)}")
