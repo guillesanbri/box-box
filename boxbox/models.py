@@ -53,11 +53,14 @@ def request_seed(seed, item_id, turn=0):
 
 
 def chat(client, model, messages, thinking, seed, max_tokens, reasoning_effort=None, tools=None, tool_choice=None,
-         sampling_model=None):
+         sampling_model=None, return_token_ids=False):
     """One chat completion request with the model's sampling settings.
 
     sampling_model: take the sampling settings of this model instead (e.g. the base
     model of a fine-tuned checkpoint, which is not in SAMPLING).
+    return_token_ids: our vLLM server only; the response also has the prompt's token ids
+    (response.model_extra["prompt_token_ids"]) and the sampled ones
+    (response.choices[0].model_extra["token_ids"]).
     """
     sampling = SAMPLING[sampling_model or model][mode_name(thinking)]
     extra_body = {
@@ -74,6 +77,8 @@ def chat(client, model, messages, thinking, seed, max_tokens, reasoning_effort=N
         extra_body["chat_template_kwargs"] = {"enable_thinking": thinking}
         if reasoning_effort is not None:
             extra_body["chat_template_kwargs"]["reasoning_effort"] = reasoning_effort
+        if return_token_ids:
+            extra_body["return_token_ids"] = True
     extra = {}
     if tools is not None:
         extra = {"tools": tools, "tool_choice": tool_choice}

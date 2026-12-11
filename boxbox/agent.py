@@ -122,11 +122,15 @@ def grade_episode(final_text, answer_arguments, failure, views, item):
     return answer_view, grade(final_text, "stop", item, region=views[answer_view])
 
 
-def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_thinking=True, sampling_model=None):
+def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_thinking=True, sampling_model=None,
+             max_tokens_per_turn=None, return_token_ids=False):
     """Run one episode and grade the final answer. Returns one record (a dict) for the run file.
 
     sampling_model: take the sampling settings of this model instead (for a fine-tuned
-    checkpoint, its base model)."""
+    checkpoint, its base model).
+    max_tokens_per_turn: instead of MAX_TOKENS of the thinking mode.
+    return_token_ids: our vLLM server only (RL); each turn also gets "prompt_token_ids"
+    (the whole context the turn was sampled from) and "token_ids" (the sampled tokens)."""
     mode = mode_name(thinking)
     image = load_image(item)
     views = [[0, 0, image.width, image.height]]  # regions of the original image, in pixels
@@ -138,13 +142,14 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_th
 
     for turn_index in range(MAX_TURNS):
         last_turn = turn_index == MAX_TURNS - 1
-        max_tokens = min(MAX_TOKENS[mode], MAX_MODEL_LEN - used_tokens - CONTEXT_MARGIN)
+        max_tokens = min(max_tokens_per_turn or MAX_TOKENS[mode], MAX_MODEL_LEN - used_tokens - CONTEXT_MARGIN)
         if max_tokens < 256:
             failure = "context_full"
             break
         response = chat(client, model, messages, thinking, request_seed(seed, item["id"], turn_index),
                         max_tokens, reasoning_effort,
-                        tools=TOOLS, tool_choice="auto", sampling_model=sampling_model)
+                        tools=TOOLS, tool_choice="auto", sampling_model=sampling_model,
+                        return_token_ids=return_token_ids)
         choice = response.choices[0]
         message = choice.message
         tool_calls = message.tool_calls or []
@@ -157,6 +162,9 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_th
             "prompt_tokens": response.usage.prompt_tokens,
             "completion_tokens": response.usage.completion_tokens,
         }
+        if return_token_ids:
+            turn["prompt_token_ids"] = response.model_extra["prompt_token_ids"]
+            turn["token_ids"] = choice.model_extra["token_ids"]
         turns.append(turn)
         used_tokens = response.usage.prompt_tokens + response.usage.completion_tokens
 
