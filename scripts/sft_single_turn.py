@@ -62,13 +62,10 @@ from pathlib import Path
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 import torch
-import torch.nn.functional as F
 import transformers
 import wandb
-from torch.utils.checkpoint import checkpoint
 import yaml
 from transformers import AutoProcessor, AutoModelForImageTextToText
-from transformers.modeling_outputs import BaseModelOutputWithPooling
 
 from boxbox.sft.data import (
     load_valid_single_pass_traces,
@@ -79,6 +76,7 @@ from boxbox.sft.data import (
 )
 from boxbox.sft.image_cache import build_image_cache
 from boxbox.sft.lora import add_lora, merged_state_dict
+from boxbox.sft.loss import summed_loss, trained_tokens
 from boxbox.sft.zoom_data import ZoomDataset, episode_images, load_zoom_traces
 from boxbox.sft.profiling import git_commit, gpu_busy_seconds
 
@@ -86,63 +84,6 @@ from boxbox.sft.profiling import git_commit, gpu_busy_seconds
 PROFILE_WARMUP_STEPS = 3
 PROFILE_TIMED_STEPS = 15
 PROFILE_TRACED_STEPS = 1  # one step of the debug config is a ~370 MB trace
-
-
-def trained_tokens(labels):
-    """Number of tokens the loss is computed on.
-
-    Position t predicts token t + 1, so the targets are labels[:, 1:].
-    """
-    return (labels[:, 1:] != -100).sum().item()
-
-
-def summed_loss(model, inputs, labels, chunk_tokens=0):
-    """Sum of the cross-entropy over the trained tokens of a batch.
-
-    The logits are computed only at the trained positions. Logits for
-    every position of a long sequence take several GiB. With chunk_tokens > 0,
-    they are computed in chunks of that many tokens (less memory, more compute).
-    """
-    inputs = dict(inputs)
-    # The batches are padded on the right, and the model is causal: a real
-    # token only sees the tokens before it, all real, so it doesn't need the
-    # padding mask (the padding's outputs are never trained on). With a padding
-    # mask, attention leaves the flash kernel for a ~10x slower masked one.
-    inputs.pop("attention_mask")
-    if "image_embeds" in inputs:
-        # cached ViT outputs: the model takes them instead of running the ViT
-        image_embeds = inputs.pop("image_embeds")
-        inputs["mm_encoder_outputs"] = {
-            "image": BaseModelOutputWithPooling(pooler_output=(image_embeds,))
-        }
-    with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
-        # use_cache=False: in eval mode (validation) the model would build a
-        # KV cache, which only generation needs
-        output = model.model(**inputs, use_cache=False)  # last_hidden_state -> B, T, H
-        mask = labels[:, 1:] != -100
-        selected_hs = output.last_hidden_state[:, :-1][mask]  # N, H
-        targets = labels[:, 1:][mask]  # N
-        if chunk_tokens == 0:
-            return chunk_loss(model.lm_head, selected_hs, targets)
-        # In chunks of tokens, each chunk checkpointed: the backward recomputes one
-        # chunk's logits at a time instead of keeping all of them from the forward.
-        loss = 0.0
-        for start in range(0, len(targets), chunk_tokens):
-            end = start + chunk_tokens
-            loss = loss + checkpoint(
-                chunk_loss,
-                model.lm_head,
-                selected_hs[start:end],
-                targets[start:end],
-                use_reentrant=False,
-            )
-        return loss
-
-
-def chunk_loss(lm_head, hidden_states, targets):
-    """Sum of the cross-entropy of a chunk of tokens."""
-    logits = lm_head(hidden_states)  # N, Vocab
-    return F.cross_entropy(logits, targets, reduction="sum")
 
 
 def lr_at(step, cfg, total_steps):
