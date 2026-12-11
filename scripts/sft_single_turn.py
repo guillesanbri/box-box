@@ -1,5 +1,9 @@
 """Fine-tune a model using traces from a single-pass run of a bigger model.
 
+With `episodes: zoom` in the config, the traces are zoom episodes instead (one
+or more assistant turns with zoom calls, then the answer). An episode becomes
+one or two training sequences: see boxbox/sft/zoom_data.py.
+
 Usage:
   uv run scripts/sft_single_turn.py --config configs/debug.yaml
 
@@ -75,6 +79,7 @@ from boxbox.sft.data import (
 )
 from boxbox.sft.image_cache import build_image_cache
 from boxbox.sft.lora import add_lora, merged_state_dict
+from boxbox.sft.zoom_data import ZoomDataset, episode_images, load_zoom_traces
 from boxbox.sft.profiling import git_commit, gpu_busy_seconds
 
 # --profile: skip the first steps and the traced steps.
@@ -233,42 +238,64 @@ def main(config_yaml: Path, profile: bool, seed: int | None = None):
             wandb_run.log(values, step=record["step"])
 
     # load traces, create datasets and dataloaders
-    train_traces = load_valid_single_pass_traces(
-        data_dir=project_dir / cfg["train_traces"],
-        teacher=cfg["teacher"],
-        completion_len_cap=cfg["train_completion_tokens_cap"],
-        total_len_cap=cfg["train_total_tokens_cap"],
-        thinking=cfg.get("thinking", True),
-    )
-    # optional second source of train traces, e.g. labels (thinking off) for the
-    # items the teacher has no trace for
-    if cfg.get("extra_train_traces"):
-        train_traces += load_valid_single_pass_traces(
-            data_dir=project_dir / cfg["extra_train_traces"],
-            teacher=cfg["extra_train_teacher"],
+    # episodes: "single" (single-turn traces, the default) or "zoom" (multi-turn
+    # episodes with the zoom tool, see boxbox/sft/zoom_data.py)
+    if cfg.get("episodes", "single") == "zoom":
+        train_traces = load_zoom_traces(
+            data_dir=project_dir / cfg["train_traces"],
+            teacher=cfg["teacher"],
+            total_len_cap=cfg["train_total_tokens_cap"],
+            kinds=cfg["zoom_kinds"],
+            items_file=project_dir / cfg["train_items"] if cfg.get("train_items") else None,
+        )
+        # the same val episodes for every zoom run, whatever its train kinds
+        val_traces = load_zoom_traces(
+            data_dir=project_dir / cfg["val_traces"],
+            teacher=cfg["teacher"],
+            total_len_cap=cfg["val_total_tokens_cap"],
+            kinds=("clean", "repaired"),
+        )
+        images = [image for trace in train_traces + val_traces for image in episode_images(trace)]
+        Dataset = ZoomDataset
+    else:
+        train_traces = load_valid_single_pass_traces(
+            data_dir=project_dir / cfg["train_traces"],
+            teacher=cfg["teacher"],
             completion_len_cap=cfg["train_completion_tokens_cap"],
             total_len_cap=cfg["train_total_tokens_cap"],
-            thinking=cfg["extra_train_thinking"],
+            thinking=cfg.get("thinking", True),
         )
-    val_traces = load_valid_single_pass_traces(
-        data_dir=project_dir / cfg["val_traces"],
-        teacher=cfg["teacher"],
-        completion_len_cap=cfg["val_completion_tokens_cap"],
-        total_len_cap=cfg["val_total_tokens_cap"],
-        thinking=cfg.get("thinking", True),
-    )
+        # optional second source of train traces, e.g. labels (thinking off) for the
+        # items the teacher has no trace for
+        if cfg.get("extra_train_traces"):
+            train_traces += load_valid_single_pass_traces(
+                data_dir=project_dir / cfg["extra_train_traces"],
+                teacher=cfg["extra_train_teacher"],
+                completion_len_cap=cfg["train_completion_tokens_cap"],
+                total_len_cap=cfg["train_total_tokens_cap"],
+                thinking=cfg["extra_train_thinking"],
+            )
+        val_traces = load_valid_single_pass_traces(
+            data_dir=project_dir / cfg["val_traces"],
+            teacher=cfg["teacher"],
+            completion_len_cap=cfg["val_completion_tokens_cap"],
+            total_len_cap=cfg["val_total_tokens_cap"],
+            thinking=cfg.get("thinking", True),
+        )
+        images = [(trace, None) for trace in train_traces + val_traces]  # full images only
+        Dataset = SinglePassDataset
 
     # The ViT is frozen, so its outputs can be computed once and reused, one
     # cache per student model (shared by all runs).
     if cfg["cache_image_embeddings"]:
         image_cache_dir = project_dir / "runs" / "image_embeddings" / cfg["student"]
         start = time.time()
-        build_image_cache(model, processor, train_traces + val_traces, image_cache_dir)
+        build_image_cache(model, processor, images, image_cache_dir)
         print(f"Image cache ready in {time.time() - start:.0f} s")
     else:
         image_cache_dir = None
 
-    train_ds = SinglePassDataset(train_traces, processor, image_cache_dir)
+    train_ds = Dataset(train_traces, processor, image_cache_dir)
     # sort the items of each step by length: less padding in the micro-batches
     train_dl = SinglePassDataloader(
         train_ds,
@@ -281,9 +308,7 @@ def main(config_yaml: Path, profile: bool, seed: int | None = None):
     # The train batches are made in a background thread (Prefetcher below). The
     # tokenizers aren't documented as thread-safe (some calls raise "Already
     # borrowed" when used from two threads), so validation gets its own processor.
-    val_ds = SinglePassDataset(
-        val_traces, AutoProcessor.from_pretrained(cfg["student"]), image_cache_dir
-    )
+    val_ds = Dataset(val_traces, AutoProcessor.from_pretrained(cfg["student"]), image_cache_dir)
 
     # Prepare model for training
     model.train()
@@ -340,7 +365,8 @@ def main(config_yaml: Path, profile: bool, seed: int | None = None):
     accum = cfg["grad_accum_steps"]
     total_steps = cfg["epochs"] * train_dl.steps_per_epoch // accum
     print(
-        f"{len(train_ds)} train traces, {len(val_ds)} val traces. "
+        f"{len(train_traces)} train traces ({len(train_ds)} sequences), "
+        f"{len(val_traces)} val traces ({len(val_ds)} sequences). "
         f"{cfg['train_bs'] * accum} sequences per step, {total_steps} steps "
         f"({cfg['epochs']} epochs)."
     )
