@@ -15,11 +15,13 @@ Each step:
 
 Usage (vllm in its own environment, see cloud/README.md):
   uv run scripts/rlvr.py --config configs/rl/smoke.yaml
+  uv run scripts/rlvr.py --config configs/rl/zoom_lora_0.8b.yaml --steps 10   # a timing run
 
 Writes to runs/rl/<config name>_<date-time>/:
   config.yaml, metrics.jsonl (one line per step, one per validation)
   rollouts/step-N.jsonl   every episode of the step, with its reward and advantage
   eval/step-N_val_300_zoom_thinking-on.jsonl   validation episodes
+  eval/plots/step-N/<id>.png   the episodes of val_plots fixed val items, as plot_trajectory.py draws them
   policy/                 the current policy (merged), served by vLLM
   checkpoints/step-N/     copies of policy/ every save_every steps and at the end
   vllm.log
@@ -48,6 +50,7 @@ from transformers import AutoModelForImageTextToText, AutoProcessor
 
 from boxbox import agent
 from boxbox.data import load_items
+from boxbox.plotting import plot_trajectory
 from boxbox.rl.data import episode_sequences, sampled_mask, sequence_features
 from boxbox.sft.lora import add_lora, merged_state_dict
 from boxbox.sft.loss import summed_loss
@@ -155,9 +158,11 @@ def accuracy(records):
     return sum((r["iou"] or 0) >= 0.5 for r in records) / len(records)
 
 
-def main(config_yaml: Path):
+def main(config_yaml: Path, steps: int | None = None):
     with open(config_yaml) as fo:
         cfg = yaml.safe_load(fo)
+    if steps is not None:
+        cfg["steps"] = steps  # e.g. a short timing run of the real config
     print(cfg)
     torch.manual_seed(cfg["seed"])
     device = "cuda"
@@ -167,7 +172,8 @@ def main(config_yaml: Path):
     run_name = f"{config_yaml.stem}_{time.strftime('%Y%m%d-%H%M%S')}"
     out_dir = project_dir / "runs" / "rl" / run_name
     out_dir.mkdir(parents=True)
-    shutil.copy(config_yaml, out_dir / "config.yaml")
+    # the config as run (with --steps), without the file's comments
+    (out_dir / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
     metrics_file = open(out_dir / "metrics.jsonl", "w")
     print(f"Writing to {out_dir}")
     wandb_run = wandb.init(project=cfg["wandb_project"], name=run_name, config=cfg, dir=out_dir) \
@@ -212,12 +218,19 @@ def main(config_yaml: Path):
         train_items = load_items(cfg["train_items"])
         random.Random(cfg["seed"]).shuffle(train_items)
         val_items = load_items(cfg["val_items"])[: cfg.get("val_limit")]
+        # the same val items are plotted at every validation, to follow them over the steps
+        plot_ids = {item["id"] for item in random.Random(cfg["seed"]).sample(val_items, cfg["val_plots"])}
 
         def validate(step):
             """The current policy on the val items, as the evals run (default turn limit, seed 0)."""
             start = time.time()
             records = run_episodes(client, policy, [(item, 0) for item in val_items], cfg)
             write_records(out_dir / "eval" / f"step-{step}_val_300_zoom_thinking-on.jsonl", records)
+            plot_dir = out_dir / "eval" / "plots" / f"step-{step}"
+            plot_dir.mkdir(parents=True)
+            for record in records:
+                if record["id"] in plot_ids:
+                    plot_trajectory(dict(record, model=f"RL step {step}"), plot_dir / f"{record['id']}.png")
             log({"step": step, "val_acc": round(accuracy(records), 4),
                  "val_reward": round(statistics.mean(reward(r, cfg) for r in records), 4),
                  "val_seconds": round(time.time() - start, 1)})
@@ -306,4 +319,6 @@ def main(config_yaml: Path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, required=True)
-    main(parser.parse_args().config)
+    parser.add_argument("--steps", type=int, help="override the config's steps (e.g. a short timing run)")
+    args = parser.parse_args()
+    main(args.config, args.steps)

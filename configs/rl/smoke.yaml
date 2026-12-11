@@ -35,6 +35,7 @@ train_items: "splits/aerialvg/train_3k.jsonl"
 val_items: "splits/aerialvg/val_300.jsonl"
 val_limit: 6 # first n val items; null = all
 val_every: 2 # steps (also at the start and at the end), 0 = no validation
+val_plots: 3 # val items (a fixed random sample) whose episodes are plotted at every validation
 save_every: 0 # steps, 0 = only at the end
 
 # Logging
