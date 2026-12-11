@@ -7,7 +7,11 @@ against an OpenAI-compatible server: does SFT on grounding break other abilities
   pope      the first "yes" / "no" in the answer; also reports how often it says "yes"
   gsm8k     the last \\boxed{...} (else the last number) equals the label number
 
-An answer cut off by max_tokens (finish_reason "length") counts as wrong. The prompts are
+Only the answer is scored, not the thinking, but both share the max_tokens budget: an
+answer cut off by it (finish_reason "length") counts as wrong. The untuned models think
+past the default 8,192 tokens on most GSM8K items, so compare at a larger --max-tokens. The summary also
+counts "box answers": answers with a grounding box ("bbox_2d") instead of an answer to the
+question, the way a model fine-tuned on grounding can forget the other tasks. The prompts are
 short instructions in the usual style for each benchmark, not the official harnesses':
 the numbers are for comparing models on the same items, not for leaderboards.
 
@@ -103,13 +107,14 @@ def score(item, answer):
 
 def run_item(client, args, item, data_dir):
     mode = mode_name(args.thinking == "on")
+    max_tokens = args.max_tokens or MAX_TOKENS[mode]
     record = {"id": item["id"], "benchmark": item["benchmark"], "category": item["category"],
               "question": item["question"], "answers": item["answers"], "model": args.model,
-              "thinking": args.thinking == "on", "seed": args.seed}
+              "thinking": args.thinking == "on", "seed": args.seed, "max_tokens": max_tokens}
     start = time.time()
     try:
         response = chat(client, args.model, build_messages(item, data_dir), args.thinking == "on",
-                        request_seed(args.seed, f"{item['benchmark']}/{item['id']}"), MAX_TOKENS[mode],
+                        request_seed(args.seed, f"{item['benchmark']}/{item['id']}"), max_tokens,
                         sampling_model=args.sampling_model)
     except APIError as error:
         return {**record, "error": f"{type(error).__name__}: {error}", "content": None, "prediction": None,
@@ -136,6 +141,9 @@ def main():
     parser.add_argument("--data-dir", type=Path, default=Path("data/general"))
     parser.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
     parser.add_argument("--concurrency", type=int, default=64)
+    parser.add_argument("--max-tokens", type=int,
+                        help="thinking + answer token limit (default: boxbox.models.MAX_TOKENS, 8,192 on / 1,024 off); "
+                             "a long-thinking model needs more to reach its answer (prompt + this <= the server's max model len)")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 
@@ -157,7 +165,8 @@ def main():
         n = len(records)
         line = (f"{benchmark}: accuracy {sum(r['correct'] for r in records) / n:.3f} ({n} items), "
                 f"truncated {sum(r['failure'] == 'truncated' for r in records)}, "
-                f"request errors {sum(r['failure'] == 'request_error' for r in records)}")
+                f"request errors {sum(r['failure'] == 'request_error' for r in records)}, "
+                f"box answers {sum('bbox_2d' in (r['content'] or '') for r in records)}")
         if benchmark == "pope":
             line += (f", says yes {sum(r['prediction'] == 'yes' for r in records) / n:.3f} "
                      f"(labels: {sum(r['answers'][0] == 'yes' for r in records) / n:.3f})")
