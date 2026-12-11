@@ -84,11 +84,8 @@ def main():
     parser.add_argument("--reasoning-effort", choices=["low", "medium", "xhigh"],
                         help="Qwen3.8 only; not set = the model's default")
     parser.add_argument("--sampling-model",
-                        help="use this model's sampling settings (for a fine-tuned checkpoint, its base model); "
-                             "single turn only")
+                        help="use this model's sampling settings (for a fine-tuned checkpoint, its base model)")
     args = parser.parse_args()
-    if args.sampling_model and args.tools != "none":
-        parser.error("--sampling-model is only supported with --tools none")
 
     items = load_items(args.split)
     if args.limit:
@@ -115,7 +112,7 @@ def main():
                 return single_turn.run_item(client, args.model, item, thinking, args.seed, args.reasoning_effort,
                                             args.sampling_model)
             return agent.run_item(client, args.model, item, thinking, args.seed, args.reasoning_effort,
-                                  keep_thinking=not args.drop_thinking)
+                                  keep_thinking=not args.drop_thinking, sampling_model=args.sampling_model)
         except APIError as error:
             return request_error_record(item, args, error)
 

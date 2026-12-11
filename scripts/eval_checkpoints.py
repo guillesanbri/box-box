@@ -2,10 +2,10 @@
 
 For each runs/sft/<run>/checkpoints/step-N/ without a complete result: start
 scripts/serve_vllm.sh on it, wait until the server answers, run scripts/run_eval.py
-(single turn, thinking on or off as in the run's config, the sampling settings of the
-run's student) and stop the server. One checkpoint at a time; run it when the GPU is free (after training).
+(single turn, or the zoom harness for runs trained on zoom episodes; thinking on or off as
+in the run's config; the sampling settings of the run's student) and stop the server. One checkpoint at a time; run it when the GPU is free (after training).
 
-Results: runs/sft/<run>/eval/step-N_<split name>_thinking-<on|off>.jsonl (score them with
+Results: runs/sft/<run>/eval/step-N_<split name>[_zoom]_thinking-<on|off>.jsonl (score them with
 scripts/score.py). Run it again to resume: complete results are skipped, and run_eval
 reruns the items that had a request error.
 
@@ -79,9 +79,12 @@ def main():
         student = cfg["student"]
         # scored in the mode it was trained in (traces without reasoning: thinking off)
         thinking = "on" if cfg.get("thinking", True) else "off"
+        # and in the harness it was trained on: zoom episodes → the zoom harness
+        tools = "zoom" if cfg.get("episodes", "single") == "zoom" else "none"
+        harness = "_zoom" if tools == "zoom" else ""
         checkpoints = sorted((run / "checkpoints").glob("step-*"), key=lambda p: int(p.name.split("-")[1]))
         for checkpoint in checkpoints:
-            result = run / "eval" / f"{checkpoint.name}_{args.split.stem}_thinking-{thinking}.jsonl"
+            result = run / "eval" / f"{checkpoint.name}_{args.split.stem}{harness}_thinking-{thinking}.jsonl"
             if complete(result, n_items):
                 print(f"{checkpoint}: already scored")
                 continue
@@ -99,7 +102,7 @@ def main():
                 subprocess.run(
                     # sys.executable: this environment's python (--vllm-bin puts another one on PATH)
                     [sys.executable, "scripts/run_eval.py", "--model", str(checkpoint), "--sampling-model", student,
-                     "--thinking", thinking, "--tools", "none", "--split", str(args.split),
+                     "--thinking", thinking, "--tools", tools, "--split", str(args.split),
                      "--base-url", f"http://127.0.0.1:{args.port}/v1", "--concurrency", str(args.concurrency),
                      "--out", str(result)],
                     check=True,
