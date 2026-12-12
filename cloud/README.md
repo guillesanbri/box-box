@@ -37,7 +37,7 @@ image-embedding cache (a few minutes). The training curves are on wandb while it
 ## 4. Copy the results back (on this machine)
 
 ```bash
-cloud/pull.sh                  # configs, metrics, eval results, wandb files
+cloud/pull.sh                  # SFT and RL runs: configs, metrics, rollouts, eval results, wandb files
 cloud/pull.sh --checkpoints    # the same plus the checkpoints
 uv run scripts/score.py runs/sft/*/eval/*.jsonl
 ```
