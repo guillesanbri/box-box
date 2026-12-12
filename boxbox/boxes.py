@@ -24,6 +24,13 @@ def iou(a, b):
     return inter / union if union > 0 else 0.0
 
 
+def recall(box, label):
+    """Share of the label box that `box` covers (1 for any box that contains it)."""
+    ix1, iy1 = max(box[0], label[0]), max(box[1], label[1])
+    ix2, iy2 = min(box[2], label[2]), min(box[3], label[3])
+    return area([ix1, iy1, ix2, iy2]) / area(label) if area(label) > 0 else 0.0
+
+
 def center_distance(a, b):
     """Distance between the two box centers, in the boxes' units (pixels for us)."""
     ax, ay = (a[0] + a[2]) / 2, (a[1] + a[3]) / 2

@@ -16,14 +16,18 @@ from boxbox.sft.image_cache import view_image
 
 
 def episode_sequences(record):
-    """[(token ids, [(start, end) of each sampled span])] of an episode."""
+    """[(token ids, [(start, end) of each sampled span], the server's logprobs of the
+    sampled tokens in order)] of an episode."""
     sequences = []
     for turn in record["turns"]:
-        prompt, sampled = turn["prompt_token_ids"], turn["token_ids"]
+        prompt, sampled, logprobs = turn["prompt_token_ids"], turn["token_ids"], turn["logprobs"]
+        assert len(logprobs) == len(sampled), "one logprob per sampled token"
+        span = (len(prompt), len(prompt) + len(sampled))
         if sequences and prompt[: len(sequences[-1][0])] == sequences[-1][0]:
-            sequences[-1] = (prompt + sampled, sequences[-1][1] + [(len(prompt), len(prompt) + len(sampled))])
+            _, spans, earlier_logprobs = sequences[-1]
+            sequences[-1] = (prompt + sampled, spans + [span], earlier_logprobs + logprobs)
         else:
-            sequences.append((prompt + sampled, [(len(prompt), len(prompt) + len(sampled))]))
+            sequences.append((prompt + sampled, [span], logprobs))
     return sequences
 
 

@@ -1,4 +1,4 @@
-from boxbox.boxes import center_distance, clip_and_order, iou, model_to_pixels, size_bucket
+from boxbox.boxes import center_distance, clip_and_order, iou, model_to_pixels, recall, size_bucket
 
 
 def test_iou_identical():
@@ -12,6 +12,13 @@ def test_iou_disjoint():
 def test_iou_half_overlap():
     # intersection 50, union 150
     assert abs(iou([0, 0, 10, 10], [5, 0, 15, 10]) - 50 / 150) < 1e-9
+
+
+def test_recall():
+    label = [10, 10, 20, 20]
+    assert recall([0, 0, 100, 100], label) == 1.0  # contains the label, however big
+    assert recall([10, 10, 15, 20], label) == 0.5
+    assert recall([30, 30, 40, 40], label) == 0.0
 
 
 def test_size_bucket():
