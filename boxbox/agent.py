@@ -123,14 +123,16 @@ def grade_episode(final_text, answer_arguments, failure, views, item):
 
 
 def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_thinking=True, sampling_model=None,
-             max_tokens_per_turn=None, return_token_ids=False):
+             max_tokens_per_turn=None, return_token_ids=False, sampling=None):
     """Run one episode and grade the final answer. Returns one record (a dict) for the run file.
 
     sampling_model: take the sampling settings of this model instead (for a fine-tuned
     checkpoint, its base model).
     max_tokens_per_turn: instead of MAX_TOKENS of the thinking mode.
     return_token_ids: our vLLM server only (RL); each turn also gets "prompt_token_ids"
-    (the whole context the turn was sampled from) and "token_ids" (the sampled tokens)."""
+    (the whole context the turn was sampled from), "token_ids" (the sampled tokens) and
+    "logprobs" (the server's logprob of each sampled token).
+    sampling: sampling settings instead of the model's (see models.chat)."""
     mode = mode_name(thinking)
     image = load_image(item)
     views = [[0, 0, image.width, image.height]]  # regions of the original image, in pixels
@@ -149,7 +151,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_th
         response = chat(client, model, messages, thinking, request_seed(seed, item["id"], turn_index),
                         max_tokens, reasoning_effort,
                         tools=TOOLS, tool_choice="auto", sampling_model=sampling_model,
-                        return_token_ids=return_token_ids)
+                        return_token_ids=return_token_ids, sampling=sampling)
         choice = response.choices[0]
         message = choice.message
         tool_calls = message.tool_calls or []
@@ -165,6 +167,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_th
         if return_token_ids:
             turn["prompt_token_ids"] = response.model_extra["prompt_token_ids"]
             turn["token_ids"] = choice.model_extra["token_ids"]
+            turn["logprobs"] = [token.logprob for token in choice.logprobs.content]
         turns.append(turn)
         used_tokens = response.usage.prompt_tokens + response.usage.completion_tokens
 
@@ -222,7 +225,7 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, keep_th
         "max_turns": MAX_TURNS,
         "prompt": prompt_for(item),
         "final_answer_request": FINAL_ANSWER_REQUEST,  # user message before the last turn
-        "sampling": SAMPLING[sampling_model or model][mode],
+        "sampling": sampling or SAMPLING[sampling_model or model][mode],
         "seed": seed,
         "turns": turns,
         "views": views,

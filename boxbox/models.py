@@ -53,16 +53,19 @@ def request_seed(seed, item_id, turn=0):
 
 
 def chat(client, model, messages, thinking, seed, max_tokens, reasoning_effort=None, tools=None, tool_choice=None,
-         sampling_model=None, return_token_ids=False):
+         sampling_model=None, return_token_ids=False, sampling=None):
     """One chat completion request with the model's sampling settings.
 
     sampling_model: take the sampling settings of this model instead (e.g. the base
     model of a fine-tuned checkpoint, which is not in SAMPLING).
     return_token_ids: our vLLM server only; the response also has the prompt's token ids
-    (response.model_extra["prompt_token_ids"]) and the sampled ones
-    (response.choices[0].model_extra["token_ids"]).
+    (response.model_extra["prompt_token_ids"]), the sampled ones
+    (response.choices[0].model_extra["token_ids"]) and their logprobs
+    (response.choices[0].logprobs.content[i].logprob).
+    sampling: these settings instead of the model's (a dict with the keys of SAMPLING's
+    entries), e.g. plain sampling for RL rollouts.
     """
-    sampling = SAMPLING[sampling_model or model][mode_name(thinking)]
+    sampling = sampling or SAMPLING[sampling_model or model][mode_name(thinking)]
     extra_body = {
         "top_k": sampling["top_k"],
         "min_p": sampling["min_p"],
@@ -82,6 +85,8 @@ def chat(client, model, messages, thinking, seed, max_tokens, reasoning_effort=N
     extra = {}
     if tools is not None:
         extra = {"tools": tools, "tool_choice": tool_choice}
+    if return_token_ids:
+        extra["logprobs"] = True
     return client.chat.completions.create(
         model=model,
         messages=messages,
