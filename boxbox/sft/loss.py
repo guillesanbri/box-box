@@ -15,7 +15,13 @@ def trained_tokens(labels):
 
 
 def summed_loss(model, inputs, labels, chunk_tokens=0):
-    """Sum of the cross-entropy over the trained tokens of a batch.
+    """Sum of the cross-entropy over the trained tokens of a batch."""
+    return token_losses(model, inputs, labels, chunk_tokens).sum()
+
+
+def token_losses(model, inputs, labels, chunk_tokens=0):
+    """The cross-entropy of each trained token of a batch (N,), in the order of the
+    batch's positions (-log p of each trained token).
 
     The logits are computed only at the trained positions. Logits for
     every position of a long sequence take several GiB. With chunk_tokens > 0,
@@ -41,23 +47,23 @@ def summed_loss(model, inputs, labels, chunk_tokens=0):
         selected_hs = output.last_hidden_state[:, :-1][mask]  # N, H
         targets = labels[:, 1:][mask]  # N
         if chunk_tokens == 0:
-            return chunk_loss(model.lm_head, selected_hs, targets)
+            return chunk_losses(model.lm_head, selected_hs, targets)
         # In chunks of tokens, each chunk checkpointed: the backward recomputes one
         # chunk's logits at a time instead of keeping all of them from the forward.
-        loss = 0.0
+        losses = []
         for start in range(0, len(targets), chunk_tokens):
             end = start + chunk_tokens
-            loss = loss + checkpoint(
-                chunk_loss,
+            losses.append(checkpoint(
+                chunk_losses,
                 model.lm_head,
                 selected_hs[start:end],
                 targets[start:end],
                 use_reentrant=False,
-            )
-        return loss
+            ))
+        return torch.cat(losses)
 
 
-def chunk_loss(lm_head, hidden_states, targets):
-    """Sum of the cross-entropy of a chunk of tokens."""
+def chunk_losses(lm_head, hidden_states, targets):
+    """The cross-entropy of each token of a chunk."""
     logits = lm_head(hidden_states)  # N, Vocab
-    return F.cross_entropy(logits, targets, reduction="sum")
+    return F.cross_entropy(logits, targets, reduction="none")
