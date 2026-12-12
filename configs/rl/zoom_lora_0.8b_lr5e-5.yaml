@@ -1,0 +1,47 @@
+# RLVR from the 0.8B zoom SFT model (LoRA), zoom harness, continuous IoU reward.
+# Same as zoom_lora_0.8b.yaml except the lr (2e-5 there).
+
+# Models
+student: "Qwen/Qwen3.5-0.8B" # sampling settings and processor
+init_checkpoint: "runs/sft/zoom_lora_0.8b_lr5e-4_r16_20261211-163438/checkpoints/step-617" # zoom SFT, LoRA
+
+# RL
+seed: 0
+steps: 200 # 16 items per step: ~1 pass over train_3k in 188 steps
+items_per_step: 16
+samples_per_item: 8
+max_tokens_per_turn: 4096 # rollouts only; validation uses the eval default
+# rollouts only (validation uses the eval sampling): plain sampling, the distribution the loss trains
+rollout_sampling: {temperature: 1.0, top_p: 1.0, top_k: -1, min_p: 0.0, presence_penalty: 0.0, repetition_penalty: 1.0}
+reward: "iou" # iou: the final box's IoU; acc: 1 if IoU >= 0.5 (0 for a failed episode)
+zoom_cost: 0.01 # subtracted from the reward per zoom
+advantage_std_normalization: false # reward - group mean only
+
+# Training (a fresh LoRA on the SFT model)
+finetune: "lora" # lora or full_lm
+lr: 5.0e-5
+warmup_steps: 5 # optimizer steps, linear from 0
+weight_decay: 0.0
+grad_clip: 1.0
+lora_targets: ["q_proj", "k_proj", "v_proj", "o_proj", "in_proj_qkv", "in_proj_z", "out_proj", "gate_proj", "up_proj", "down_proj"]
+lora_rank: 16
+lora_alpha: 32
+activation_checkpointing_every_n_layers: 1
+loss_chunk_tokens: 1024
+compile_layers: true
+
+# vLLM
+vllm_bin: ".venv-vllm/bin"
+vllm_gpu_memory_utilization: 0.6 # the trainer (LoRA, ~5 GB) shares the GPU
+rollout_concurrency: 128 # every episode of a step at once
+
+# Data
+train_items: "splits/aerialvg/train_3k.jsonl"
+val_items: "splits/aerialvg/val_300.jsonl"
+val_limit: null # first n val items; null = all
+val_every: 20 # steps (also at the start and at the end), 0 = no validation
+val_plots: 12 # val items (a fixed random sample) whose episodes are plotted at every validation
+save_every: 20 # steps, 0 = only at the end
+
+# Logging
+wandb_project: "box-box-rl" # null = no wandb
