@@ -36,17 +36,31 @@ def build_messages(image, prompt):
     }]
 
 
-def run_item(client, model, item, thinking, seed, reasoning_effort=None, sampling_model=None):
-    """Ask the model once and grade the answer. Returns one record (a dict) for the run file."""
+def run_item(client, model, item, thinking, seed, reasoning_effort=None, sampling_model=None,
+             max_tokens_per_turn=None, return_token_ids=False, sampling=None):
+    """Ask the model once and grade the answer. Returns one record (a dict) for the run file.
+
+    max_tokens_per_turn, sampling: instead of the thinking mode's / the model's (named as in
+    agent.run_item).
+    return_token_ids: our vLLM server only (RL); the record also gets "prompt_token_ids",
+    "token_ids" and "logprobs", as each turn of agent.run_item."""
     mode = mode_name(thinking)
+    max_tokens = max_tokens_per_turn or MAX_TOKENS[mode]
     start = time.time()
     response = chat(client, model, build_messages(load_image(item), prompt_for(item)),
-                    thinking, request_seed(seed, item["id"]), MAX_TOKENS[mode], reasoning_effort,
-                    sampling_model=sampling_model)
+                    thinking, request_seed(seed, item["id"]), max_tokens, reasoning_effort,
+                    sampling_model=sampling_model, return_token_ids=return_token_ids, sampling=sampling)
     seconds = time.time() - start
 
     choice = response.choices[0]
     content = choice.message.content
+    tokens = {}
+    if return_token_ids:
+        tokens = {
+            "prompt_token_ids": response.model_extra["prompt_token_ids"],
+            "token_ids": choice.model_extra["token_ids"],
+            "logprobs": [token.logprob for token in choice.logprobs.content],
+        }
     return {
         "id": item["id"],
         "dataset": item["dataset"],
@@ -58,8 +72,8 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, samplin
         "thinking": thinking,
         "reasoning_effort": reasoning_effort,
         "prompt": prompt_for(item),
-        "sampling": SAMPLING[sampling_model or model][mode],
-        "max_tokens": MAX_TOKENS[mode],
+        "sampling": sampling or SAMPLING[sampling_model or model][mode],
+        "max_tokens": max_tokens,
         "seed": seed,
         "reasoning": getattr(choice.message, "reasoning", None),
         "content": content,
@@ -68,4 +82,18 @@ def run_item(client, model, item, thinking, seed, reasoning_effort=None, samplin
         "completion_tokens": response.usage.completion_tokens,
         "seconds": round(seconds, 2),
         **grade(content, choice.finish_reason, item),
+        **tokens,
     }
+
+
+def as_episode(record):
+    """A single-turn record with the fields of a zoom episode (agent.run_item): one turn, the
+    full image as the only view, no zooms. The RL loop and the plots then take both kinds."""
+    turn = {k: record[k] for k in ("reasoning", "content", "finish_reason", "prompt_tokens", "completion_tokens")}
+    turn.update(tool_calls=[], tool_results=[])
+    record = dict(record)
+    for key in ("prompt_token_ids", "token_ids", "logprobs"):
+        if key in record:
+            turn[key] = record.pop(key)
+    image = load_image(record)
+    return dict(record, turns=[turn], views=[[0, 0, image.width, image.height]], n_zooms=0, answer_view=0)

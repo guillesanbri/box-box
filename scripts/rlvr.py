@@ -1,12 +1,16 @@
-"""RLVR in the zoom harness: GRPO-style, fully on-policy, on an SFT model.
+"""RLVR: GRPO-style, fully on-policy, on an SFT model.
+
+harness: "zoom" (default), multi-turn episodes with the zoom tool (boxbox/agent.py), or
+"single_turn", one answer without tools (boxbox/single_turn.py), to see what RL does without
+the zoom. The init checkpoint must be trained for the same harness.
 
 finetune: "lora" (a fresh LoRA on the LM decoder layers, bf16 base weights) or "full_lm"
 (every LM weight, in fp32; the ViT stays frozen), as in scripts/sft_single_turn.py.
 
 Each step:
   1. rollouts: items_per_step train items x samples_per_item episodes, sampled by a vLLM
-     server (started by this script) with the current policy, in the zoom harness
-     (boxbox/agent.py), keeping the token ids vLLM saw and sampled and their logprobs.
+     server (started by this script) with the current policy, keeping the token ids vLLM
+     saw and sampled and their logprobs.
      Sampled with rollout_sampling: plain sampling (temperature 1, no top-k / top-p), so
      the tokens come from the distribution the loss trains (validation keeps the eval
      sampling, to compare with the evals)
@@ -37,7 +41,7 @@ Usage (vllm in its own environment, see cloud/README.md):
 Writes to runs/rl/<config name>_<date-time>/:
   config.yaml, metrics.jsonl (one line per step, one per validation)
   rollouts/step-N.jsonl   every episode of the step, with its reward and advantage
-  eval/step-N_val_300_zoom_thinking-on.jsonl   validation episodes
+  eval/step-N_val_300[_zoom]_thinking-on.jsonl   validation episodes
   eval/plots/step-N/<id>.png   the episodes of val_plots fixed val items, as plot_trajectory.py draws them
   policy/                 the current policy (bf16, LoRA merged), served by vLLM
   checkpoints/step-N/     copies of policy/ every save_every steps and at the end
@@ -65,7 +69,7 @@ import yaml
 from openai import OpenAI
 from transformers import AutoModelForImageTextToText, AutoProcessor
 
-from boxbox import agent
+from boxbox import agent, single_turn
 from boxbox.boxes import recall
 from boxbox.data import load_items
 from boxbox.plotting import plot_trajectory
@@ -126,9 +130,12 @@ def reload_policy(port, policy_dir):
 
 # ---------- rollouts and rewards ----------
 def run_episodes(client, policy, jobs, cfg, **kwargs):
-    """Run (item, seed) jobs in parallel in the zoom harness. Returns the records in job order."""
+    """Run (item, seed) jobs in parallel in the config's harness. Returns the records in job order."""
     def run(job):
         item, seed = job
+        if cfg["harness"] == "single_turn":
+            return single_turn.as_episode(single_turn.run_item(client, policy, item, True, seed,
+                                                               sampling_model=cfg["student"], **kwargs))
         return agent.run_item(client, policy, item, True, seed, sampling_model=cfg["student"], **kwargs)
 
     with ThreadPoolExecutor(cfg["rollout_concurrency"]) as pool:
@@ -192,6 +199,8 @@ def main(config_yaml: Path, steps: int | None = None, start_step: int = 0, init_
     if init_checkpoint is not None:
         cfg["init_checkpoint"] = init_checkpoint  # e.g. a checkpoint of an earlier RL run, to continue it
     cfg["start_step"] = start_step
+    cfg.setdefault("harness", "zoom")
+    assert cfg["harness"] in ["zoom", "single_turn"], "harness must be zoom or single_turn"
     print(cfg)
     torch.manual_seed(cfg["seed"])
     device = "cuda"
@@ -262,7 +271,8 @@ def main(config_yaml: Path, steps: int | None = None, start_step: int = 0, init_
             """The current policy on the val items, as the evals run (default turn limit, seed 0)."""
             start = time.time()
             records = run_episodes(client, policy, [(item, 0) for item in val_items], cfg)
-            write_records(out_dir / "eval" / f"step-{step}_val_300_zoom_thinking-on.jsonl", records)
+            harness = "_zoom" if cfg["harness"] == "zoom" else ""  # as eval_checkpoints.py
+            write_records(out_dir / "eval" / f"step-{step}_val_300{harness}_thinking-on.jsonl", records)
             plot_dir = out_dir / "eval" / "plots" / f"step-{step}"
             plot_dir.mkdir(parents=True)
             for record in records:
